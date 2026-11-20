@@ -1,0 +1,22 @@
+L1	pass	evidence/play-scene.png	Winterkulisse aus deinem Bild, gezeichnetes rotes Tor mit Netz über dem entfernten Torwart, gezeichneter Torwart 01, Spieler Nr. 10 von hinten, Palette wie beschrieben; Leuchtspur bei perfektem Schuss in index.html:757
+L2	pass	evidence/play-scene.png	Hintergrund und Logo aus deinem Bild, Spieler nach deinem Foto nachgebaut (evidence/figures.png)
+L3	pass	evidence/play-scene.png	2D, statische Kamera über die Schulter des Schützen aufs Tor
+F1	pass	evidence/goal-noimg.png	Pass von der Seite (Pfeil kündigt an), Fadenkreuz, Schuss im Treffer-Fenster ergibt Tor; Luftschlag kostet einen Versuch (evidence/whiff-noimg.png). Touch (Ziehen + Loslassen) nur im Code index.html:169, nicht im Lauf gefahren
+F2	not_assessed	index.html:307	Perfekt-Fenster, schnellere Flugzeit, Leuchtspur und Bonus sind gebaut; kein Lauf hat das 14-px-Fenster getroffen, also nicht gesehen
+F3	not_assessed	index.html:409	Torwart folgt ab Schuss 4 dem Fadenkreuz, Tempo steigt je Tor (index.html:258); kein Lauf kam bis Schuss 4
+F4	pass	evidence/goal-noimg.png	Punkte 150, Tore 1, drei Puck-Symbole für Versuche groß im HUD; Serienbonus im Code index.html:334
+F5	pass	evidence/over.png	Formular mit Name, E-Mail, Einwilligung; Datenschutz-Link erscheint, sobald privacyUrl gesetzt ist; ohne endpoint lokal gespeichert – Senden an eine echte Adresse nicht getestet
+F6	pass	config.js:61	CONTENT: Bilder, Logo, Texte (deutsch), Farben, Nummern, Highscore-Adresse; CONFIG: alle Spielwerte
+F7	pass	evidence/portrait-noimg.png	Hochformat-Layout 720x1280 auf 450x900; Desktop evidence/play-scene.png. Echtes Handy nicht getestet
+S1	pass	evidence/goal-noimg.png	Zielen + getimter Schuss trifft ins Tor (Im Winkel, +150)
+S2	pass	evidence/over.png	Stand-in: Formular am Spielende, sendet JSON an CONTENT.highscore.endpoint oder speichert lokal
+M1	pass	evidence/title.png	Startbildschirm mit Logo, Titel, Spielen-Knopf und Steuerung
+M2	pass	evidence/play-scene.png	Spieler unten, Tor oben, Fadenkreuz im Tor
+M3	pass	evidence/play-scene.png	Hinweis „Zielen – und schießen, wenn der Puck bei dir ist!“ über dem Tor
+M4	pass	evidence/goal-noimg.png	erster Pass langsamer (index.html:255), Tor mit TOR!-Text und Punkten; Netzwackeln im Code index.html:452, im Standbild nicht sichtbar
+M5	not_assessed	index.html:409	Folgen ab Schuss 4 gebaut, in keinem Lauf erreicht
+C1	not_assessed	index.html:409	Satzanfang von C2: Torwart reagiert ab Schuss 4, nicht im Lauf erreicht
+C2	not_assessed	index.html:253	Pass und Torwart werden je Tor schneller (passSpeedNow, followNow, diveNow); Steigerung nicht im Lauf gesehen
+C3	pass	evidence/whiff-noimg.png	Luftschlag streicht einen von 3 Versuchen (durchgestrichener Puck); bei 0 Versuchen Spielende (evidence/over.png)
+C4	not_assessed	index.html:334	Bonus und halber Hechtsprung bei perfektem Timing gebaut, nicht im Lauf gesehen
+C5	not_assessed	config.js	ob es nach 8–12 Toren eng wird, zeigt nur dein Spielen

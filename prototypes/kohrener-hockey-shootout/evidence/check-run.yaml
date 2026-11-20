@@ -1,0 +1,141 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "unknown"
+time: "2026-11-20 18:24:21"
+checks:
+  - id: boots
+    result: not_run
+    mark: not assessed
+    why: "the check's pixel read fails on the file:// canvas because the game draws image files (SecurityError tainted canvas, from the driver not the game); an image-free copy ran with uncaught 0"
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: not_run
+    mark: not assessed
+    why: "the scripted run could not play for the same reason; play screenshots taken with page-shot and on the image-free copy were looked at (evidence/play.png, goal-noimg.png)"
+    evidence:
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/play-scene.png"
+    item: "Look: 2D-Illustration im Stil deiner Bilder. Hintergrund ist deine Winterkulisse (Abendrot, Molkerei, Fernsehturm, Brandenburger Tor, Kohrener-Banden) aus `assets/`. Davor ein gezeichnetes rotes Tor mit Netz, das den eingebauten Torwart verdeckt; davor der gezeichnete Torwart, weiß-blau mit „01“, beweglich. Unten der nachgebaute Spieler von hinten im Kohrener-Trikot Nr. 10 (Weiß, Dunkelblau, Hellblau, Grün). Palette: Eisblau und Abendrot (Hintergrund), Dunkelblau #1d3f8f (Spieler, Text), Hellblau und Grün (Akzente), Rot (Tor, Fadenkreuz). Signatur-Detail: Eissplitter und Leuchtspur hinter einem perfekt getimten Schuss. Every figure drawn, no emoji, no plain circles."
+  - id: L2
+    result: pass
+    evidence: "evidence/play-scene.png"
+    item: "References: deine Bilder `assets/Fokussierter-Torwart-vor-Berliner-Winterkulisse-(1).png` (Hintergrund, Torwart-Look) und `assets/Eishockeyspieler mit Kohrener-Trikot.png` (Spieler-Look, nachgebaut); lagged.com Hockey Shootout (nur das Prinzip Schütze gegen Torwart)."
+  - id: L3
+    result: pass
+    evidence: "evidence/play-scene.png"
+    item: "View: 2D · Camera: statisch, von hinten über die Schulter des Schützen aufs Tor"
+  - id: F1
+    result: pass
+    evidence: "evidence/goal-noimg.png"
+    item: "Pass von wechselnden Seiten, Fadenkreuz per Maus und Touch, Treffer-Fenster beim Spieler, Luftschlag wenn der Puck nicht da ist"
+  - id: F2
+    result: not_run
+    mark: not assessed
+    why: "Perfekt-Fenster, schnellere Flugzeit, Leuchtspur und Bonus sind gebaut; kein Lauf hat das 14-px-Fenster getroffen, also nicht gesehen"
+    evidence: "index.html:307"
+    item: "Sweet Spot: perfektes Timing = härterer, genauerer Schuss mit Leuchtspur"
+  - id: F3
+    result: not_run
+    mark: not assessed
+    why: "Torwart folgt ab Schuss 4 dem Fadenkreuz, Tempo steigt je Tor (index.html:258); kein Lauf kam bis Schuss 4"
+    evidence: "index.html:409"
+    item: "Torwart, der dem Fadenkreuz folgt und mit jedem Tor schneller wird"
+  - id: F4
+    result: pass
+    evidence: "evidence/goal-noimg.png"
+    item: "Punkte, Serienbonus, 3 Versuche – groß sichtbar"
+  - id: F5
+    result: pass
+    evidence: "evidence/over.png"
+    item: "Spielende mit Formular (Name, E-Mail, Einwilligung mit Datenschutz-Link), Senden an eine austauschbare URL der externen Highscore-Seite *(inferred (strong))* (thin stand-in)"
+  - id: F6
+    result: pass
+    evidence: "config.js:61"
+    item: "Alle Bilder, Logos, Texte und Farben austauschbar in `config.js`; Texte auf Deutsch"
+  - id: F7
+    result: pass
+    evidence: "evidence/portrait-noimg.png"
+    item: "Läuft auf Handy (Hochformat) und Desktop *(provisional)*"
+  - id: S1
+    result: pass
+    evidence: "evidence/goal-noimg.png"
+    item: "Fadenkreuz-Schuss mit Timing · in the slice"
+  - id: S2
+    result: pass
+    evidence: "evidence/over.png"
+    item: "Highscore-Eintrag mit Name und E-Mail für externe Seite · thin stand-in *(guessed)*"
+  - id: M1
+    result: pass
+    evidence: "evidence/title.png"
+    item: "Startbildschirm mit Logo, Titel und „Spielen“."
+  - id: M2
+    result: pass
+    evidence: "evidence/play-scene.png"
+    item: "Nach dem Klick: Spieler unten, Tor oben, das Fadenkreuz folgt Maus/Finger."
+  - id: M3
+    result: pass
+    evidence: "evidence/play-scene.png"
+    item: "Ein Hinweis: „Zielen – und schießen, wenn der Puck bei dir ist“."
+  - id: M4
+    result: pass
+    evidence: "evidence/goal-noimg.png"
+    item: "Der erste Pass rollt langsam herein, der Torwart ist noch träge; ein Klick im richtigen Moment ergibt das erste Tor mit Netzwackeln, Jubel-Text und Punkten."
+  - id: M5
+    result: not_run
+    mark: not assessed
+    why: "Folgen ab Schuss 4 gebaut, in keinem Lauf erreicht"
+    evidence: "index.html:409"
+    item: "Ab dem dritten oder vierten Pass folgt der Torwart dem Fadenkreuz – jetzt zählt, wohin du zielst."
+  - id: C1
+    result: not_run
+    mark: not assessed
+    why: "Satzanfang von C2: Torwart reagiert ab Schuss 4, nicht im Lauf erreicht"
+    evidence: "index.html:409"
+    item: "Ab dem 4."
+  - id: C2
+    result: not_run
+    mark: not assessed
+    why: "Pass und Torwart werden je Tor schneller (passSpeedNow, followNow, diveNow); Steigerung nicht im Lauf gesehen"
+    evidence: "index.html:253"
+    item: "Pass reagiert der Torwart auf die Zielrichtung; jedes Tor macht ihn schneller und den Pass flotter."
+  - id: C3
+    result: pass
+    evidence: "evidence/whiff-noimg.png"
+    item: "Gehalten, daneben oder Luftschlag kostet einen von 3 Versuchen *(provisional)*."
+  - id: C4
+    result: not_run
+    mark: not assessed
+    why: "Bonus und halber Hechtsprung bei perfektem Timing gebaut, nicht im Lauf gesehen"
+    evidence: "index.html:334"
+    item: "Perfektes Timing gibt Bonuspunkte und ist schwerer zu halten."
+  - id: C5
+    result: not_run
+    mark: not assessed
+    why: "ob es nach 8–12 Toren eng wird, zeigt nur dein Spielen"
+    evidence: "config.js"
+    item: "Nach etwa 8–12 Toren wird es richtig eng."
+not_assessed:
+  - what: "scripted run"
+    why: "the run did not finish (one-shot-run.sh exit 0, no done row)"

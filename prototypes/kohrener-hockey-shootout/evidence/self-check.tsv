@@ -1,0 +1,25 @@
+time	2026-11-20 18:24:21
+keep	lines	0	pinned	0
+checklist	L1	unlisted	-	Look: 2D-Illustration im Stil deiner Bilder. Hintergrund ist deine Winterkulisse (Abendrot, Molkerei, Fernsehturm, Brandenburger Tor, Kohrener-Banden) aus `assets/`. Davor ein gezeichnetes rotes Tor mit Netz, das den eingebauten Torwart verdeckt; davor der gezeichnete Torwart, weiß-blau mit „01“, beweglich. Unten der nachgebaute Spieler von hinten im Kohrener-Trikot Nr. 10 (Weiß, Dunkelblau, Hellblau, Grün). Palette: Eisblau und Abendrot (Hintergrund), Dunkelblau #1d3f8f (Spieler, Text), Hellblau und Grün (Akzente), Rot (Tor, Fadenkreuz). Signatur-Detail: Eissplitter und Leuchtspur hinter einem perfekt getimten Schuss. Every figure drawn, no emoji, no plain circles.	
+checklist	L2	unlisted	-	References: deine Bilder `assets/Fokussierter-Torwart-vor-Berliner-Winterkulisse-(1).png` (Hintergrund, Torwart-Look) und `assets/Eishockeyspieler mit Kohrener-Trikot.png` (Spieler-Look, nachgebaut); lagged.com Hockey Shootout (nur das Prinzip Schütze gegen Torwart).	
+checklist	L3	unlisted	-	View: 2D · Camera: statisch, von hinten über die Schulter des Schützen aufs Tor	
+checklist	F1	unlisted	-	Pass von wechselnden Seiten, Fadenkreuz per Maus und Touch, Treffer-Fenster beim Spieler, Luftschlag wenn der Puck nicht da ist	
+checklist	F2	unlisted	-	Sweet Spot: perfektes Timing = härterer, genauerer Schuss mit Leuchtspur	
+checklist	F3	unlisted	-	Torwart, der dem Fadenkreuz folgt und mit jedem Tor schneller wird	
+checklist	F4	unlisted	-	Punkte, Serienbonus, 3 Versuche – groß sichtbar	
+checklist	F5	unlisted	-	Spielende mit Formular (Name, E-Mail, Einwilligung mit Datenschutz-Link), Senden an eine austauschbare URL der externen Highscore-Seite *(inferred (strong))* (thin stand-in)	
+checklist	F6	unlisted	-	Alle Bilder, Logos, Texte und Farben austauschbar in `config.js`; Texte auf Deutsch	
+checklist	F7	unlisted	-	Läuft auf Handy (Hochformat) und Desktop *(provisional)*	
+checklist	S1	unlisted	-	Fadenkreuz-Schuss mit Timing · in the slice	
+checklist	S2	unlisted	-	Highscore-Eintrag mit Name und E-Mail für externe Seite · thin stand-in *(guessed)*	
+checklist	M1	unlisted	-	Startbildschirm mit Logo, Titel und „Spielen“.	
+checklist	M2	unlisted	-	Nach dem Klick: Spieler unten, Tor oben, das Fadenkreuz folgt Maus/Finger.	
+checklist	M3	unlisted	-	Ein Hinweis: „Zielen – und schießen, wenn der Puck bei dir ist“.	
+checklist	M4	unlisted	-	Der erste Pass rollt langsam herein, der Torwart ist noch träge; ein Klick im richtigen Moment ergibt das erste Tor mit Netzwackeln, Jubel-Text und Punkten.	
+checklist	M5	unlisted	-	Ab dem dritten oder vierten Pass folgt der Torwart dem Fadenkreuz – jetzt zählt, wohin du zielst.	
+checklist	C1	unlisted	-	Ab dem 4.	
+checklist	C2	unlisted	-	Pass reagiert der Torwart auf die Zielrichtung; jedes Tor macht ihn schneller und den Pass flotter.	
+checklist	C3	unlisted	-	Gehalten, daneben oder Luftschlag kostet einen von 3 Versuchen *(provisional)*.	
+checklist	C4	unlisted	-	Perfektes Timing gibt Bonuspunkte und ist schwerer zu halten.	
+checklist	C5	unlisted	-	Nach etwa 8–12 Toren wird es richtig eng.	
+not_assessed	scripted run	the run did not finish (one-shot-run.sh exit 0, no done row)

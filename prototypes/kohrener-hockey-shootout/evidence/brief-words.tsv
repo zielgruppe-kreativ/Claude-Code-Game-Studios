@@ -1,0 +1,11 @@
+Kohrener-Trikot	Schütze im weißen Trikot mit Kohrener-Schriftzug, Wellen in Dunkelblau/Hellblau/Grün	evidence/figures.png
+Nr. 10	Nummer 10 auf Rücken, Schultern und Helm	evidence/figures.png
+Torwart	gezeichneter Torwart weiß-blau mit 01, bewegt sich vor dem Tor	evidence/play.png
+Berliner Winterkulisse	dein Hintergrundbild (Fernsehturm, Brandenburger Tor, Molkerei, Schnee) hinter dem Tor	evidence/play.png
+wie lagged.com/hockey-shootout	nur das Prinzip Schütze gegen Torwart; eigene Mechanik, Grafik und UI	evidence/nearest-game.txt
+Fadenkreuz	rotes Fadenkreuz folgt Maus/Finger über dem Tor	evidence/play.png
+Puck kommt von einer Seite	Pass rollt von links oder rechts auf Schaufelhöhe, gelber Pfeil kündigt die Seite an	evidence/play.png
+Luftschlag	Klick ohne Puck an der Schaufel: Schwung, Text Luftschlag!, Fehlversuch	index.html tryFire/whiff
+Spieler nachbauen	Schütze komplett im Code gezeichnet nach deinem Foto	evidence/figures.png
+Grafiken, Logos und Texte austauschbar	alle Bilder, Texte, Farben, Nummern in config.js (CONTENT)	config.js
+Highscore mit Name und E-Mail	Formular am Spielende, sendet an CONTENT.highscore.endpoint	evidence/play.png

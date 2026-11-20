@@ -1,0 +1,138 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: Macht die Kombination aus Timing und Zielen Lust auf noch eine Runde?
+// Date: 2026-11-20
+//
+// Zwei Teile:
+//   window.CONFIG  – jeder Spielwert (Tempo, Schwierigkeit, Punkte), mit value, min, max, step.
+//                    Das Spiel liest sie live über tune.<name> (index.html).
+//   window.CONTENT – alles Austauschbare: Bilder, Logo, Texte, Farben, Highscore-Adresse.
+// Einheiten: "u" = Anteil der Torbreite (0 = linker Pfosten, 1 = rechter Pfosten);
+// "px" = Pixel bei einer Torbreite von 400 px (skaliert mit der Bildschirmgröße).
+window.CONFIG = {
+  seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
+  volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
+
+  // --- Versuche ---
+  lives: { value: 3, min: 1, max: 10, step: 1 },              // Fehlversuche bis Spielende
+
+  // --- Pass ---
+  passSpeed: { value: 520, min: 200, max: 1400, step: 10 },   // px/s, Puck rollt herein
+  firstPassSlow: { value: 0.7, min: 0.3, max: 1, step: 0.05 },// Faktor für die ersten 2 Pässe
+  passSpeedPerGoal: { value: 0.05, min: 0, max: 0.3, step: 0.01 }, // +Anteil je Tor
+  passSpeedMax: { value: 1.9, min: 1, max: 3, step: 0.05 },   // höchster Faktor
+  passWarn: { value: 0.75, min: 0.2, max: 2, step: 0.05 },    // s, Ankündigung vor dem Pass
+  passWarnMin: { value: 0.35, min: 0.1, max: 1, step: 0.05 }, // s, kürzeste Ankündigung später
+
+  // --- Treffer-Fenster beim Spieler ---
+  hitWindow: { value: 48, min: 10, max: 120, step: 1 },       // px um die Schaufel: Schuss möglich
+  perfectWindow: { value: 14, min: 2, max: 40, step: 1 },     // px: perfekter Schuss
+  inputBuffer: { value: 0.08, min: 0, max: 0.25, step: 0.01 },// s: kurz zu früh geklickt zählt noch
+
+  // --- Schuss ---
+  shotTime: { value: 0.34, min: 0.12, max: 0.8, step: 0.01 },       // s Flugzeit normal
+  perfectShotTime: { value: 0.24, min: 0.08, max: 0.6, step: 0.01 },// s Flugzeit perfekt
+  scatter: { value: 0.10, min: 0, max: 0.3, step: 0.01 },           // u Streuung bei schlechtem Timing
+  postWidth: { value: 0.025, min: 0, max: 0.08, step: 0.005 },      // u Pfosten/Latte-Zone
+
+  // --- Torwart ---
+  goalieFollowFrom: { value: 4, min: 1, max: 10, step: 1 },          // ab diesem Schuss folgt er dem Fadenkreuz
+  goalieSwaySpeed: { value: 0.25, min: 0, max: 1, step: 0.05 },      // u/s, träges Pendeln am Anfang
+  goalieFollowSpeed: { value: 0.55, min: 0.1, max: 3, step: 0.05 },  // u/s
+  goalieFollowPerGoal: { value: 0.07, min: 0, max: 0.4, step: 0.01 },
+  goalieFollowMax: { value: 2.0, min: 0.2, max: 4, step: 0.05 },
+  goalieDiveSpeed: { value: 0.45, min: 0, max: 3, step: 0.05 },      // u/s, Hechtsprung nach dem Schuss
+  goalieDivePerGoal: { value: 0.05, min: 0, max: 0.3, step: 0.01 },
+  goalieDiveMax: { value: 1.3, min: 0.1, max: 4, step: 0.05 },
+  perfectDiveFactor: { value: 0.5, min: 0, max: 1, step: 0.05 },     // perfekter Schuss: Torwart langsamer
+  diveReach: { value: 0.05, min: 0, max: 0.2, step: 0.01 },          // u, Arm-/Beinstrecken
+  coverHead: { value: 0.065, min: 0, max: 0.2, step: 0.005 },        // u halbe Breite Kopf
+  coverBody: { value: 0.18, min: 0, max: 0.4, step: 0.01 },          // u halbe Breite Oberkörper+Arme
+  coverPadsTop: { value: 0.15, min: 0, max: 0.4, step: 0.01 },       // u halbe Breite Schoner oben
+  coverPadsBottom: { value: 0.21, min: 0, max: 0.5, step: 0.01 },    // u halbe Breite Schoner am Eis
+
+  // --- Punkte ---
+  pointsGoal: { value: 100, min: 0, max: 1000, step: 10 },
+  pointsStreak: { value: 25, min: 0, max: 500, step: 5 },    // je Tor in Serie
+  pointsPerfect: { value: 100, min: 0, max: 1000, step: 10 },
+  pointsCorner: { value: 50, min: 0, max: 1000, step: 10 },  // Schuss in den Winkel
+
+  // --- Ablauf ---
+  resultTime: { value: 1.1, min: 0.3, max: 3, step: 0.1 },   // s Anzeige nach jedem Schuss
+  keyAimSpeed: { value: 1.2, min: 0.2, max: 4, step: 0.1 },  // u/s Zielen mit Pfeiltasten
+};
+
+window.CONTENT = {
+  // Bilder: Pfade relativ zu index.html. player/goalie leer = gezeichnete Figur.
+  // Eigene freigestellte PNGs eintragen, z. B. player: 'assets/spieler.png'
+  // (Spieler: von hinten, Füße unten mittig; Torwart: von vorn, Füße unten mittig).
+  images: {
+    background: 'assets/background.jpg',
+    logo: 'assets/logo.png',
+    player: '',
+    goalie: '',
+  },
+  // Wo das Tor im Hintergrundbild liegt (Pixel im Originalbild, Innenkante der Pfosten).
+  // Bei einem anderen Hintergrund diese Werte anpassen.
+  background: {
+    imageW: 1606, imageH: 979,
+    goal: { left: 560, right: 1042, top: 178, bottom: 528, post: 19 },
+    zoomLandscape: 1.0, zoomPortrait: 1.0,
+    anchorY: 0, // 0 = Bild oben bündig, 1 = unten bündig
+    drawGoal: true, // Tor mit Netz über das Bild zeichnen
+  },
+  colors: {
+    navy: '#1d3f8f', sky: '#2fb4e9', green: '#7dc242', red: '#d7262e',
+    white: '#ffffff', text: '#ffffff', shadow: 'rgba(8,20,55,0.75)',
+  },
+  player: { number: '10', jerseyText: 'Kohrener' },
+  goalie: { number: '01' },
+  texts: {
+    title: 'Kohrener Hockey-Shootout',
+    subtitle: 'Wie viele Tore schaffst du?',
+    start: 'Spielen',
+    controls: [
+      'Maus / Finger: Fadenkreuz aufs Tor',
+      'Klick / Loslassen: schießen, wenn der Puck bei dir ist',
+      'Pfeile zielen · Leertaste schießt · P Pause · M Ton',
+    ],
+    hint: 'Zielen – und schießen, wenn der Puck bei dir ist!',
+    best: 'Bestwert',
+    score: 'Punkte',
+    goals: 'Tore',
+    streak: 'Serie ×{n}',
+    goal: 'TOR!',
+    perfect: 'Perfekt getroffen!',
+    corner: 'Im Winkel!',
+    saved: 'Gehalten!',
+    post: 'Pfosten!',
+    bar: 'Latte!',
+    wide: 'Daneben!',
+    whiff: 'Luftschlag!',
+    missed: 'Verpasst!',
+    lastTry: 'Letzter Versuch!',
+    paused: 'Pause',
+    pauseHint: 'P oder Tippen: weiter',
+    gameOver: 'Spielende',
+    finalScore: '{score} Punkte · {goals} Tore',
+    formTitle: 'Ab in die Highscore-Liste!',
+    formName: 'Name',
+    formEmail: 'E-Mail-Adresse',
+    formConsent: 'Ich willige ein, dass mein Name, meine E-Mail-Adresse und meine Punkte für die Highscore-Liste gespeichert werden.',
+    formPrivacy: 'Datenschutzhinweise',
+    formSubmit: 'Eintragen',
+    formAgain: 'Nochmal spielen',
+    formSending: 'Wird gesendet …',
+    formSent: 'Eingetragen! Viel Glück in der Rangliste.',
+    formLocal: 'Gespeichert – nur auf diesem Gerät, es ist noch keine Highscore-Adresse eingetragen.',
+    formError: 'Senden hat nicht geklappt. Dein Eintrag ist auf diesem Gerät gespeichert.',
+    formInvalid: 'Bitte Name, gültige E-Mail und Einwilligung angeben.',
+    restartHint: 'Enter oder R: nochmal',
+  },
+  highscore: {
+    // Adresse der externen Highscore-Seite. Leer = nur lokal speichern.
+    // Gesendet wird per POST als JSON: {name, email, score, goals, bestStreak, consent, game, time}
+    endpoint: '',
+    privacyUrl: '', // Link für "Datenschutzhinweise"
+    gameId: 'kohrener-hockey-shootout',
+  },
+};
