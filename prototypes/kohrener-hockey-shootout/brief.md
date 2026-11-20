@@ -7,12 +7,14 @@ Hockey-Shootout wie lagged.com/hockey-shootout: Spieler (Kohrener-Trikot, Nr. 10
 3. Bilder: der üblich auch der Spieler nachbauen
 5. Ziel: es wird eine externe seite geben, wo der Highscore angezeit wird, der Spieler muss sich mit name und e-Mail-Adresse eintragen
 2, 4, 6, 7, 8: alles andere der übliche Fall
+After play: mann müsste auc höfftesers schlagen können, auch mehr pucks sollte möglich sien, einstellbar per config
+After play: „öfter schlagen“ = Mehrere Schläge pro Pass · „mehr Pucks“ = Beides (mehr Versuche und mehrere Pucks pro Pass)
 
 **Pitch:** Ein Pass rollt herein, du triffst genau den richtigen Moment und jagst den Puck dorthin, wo dein Fadenkreuz steht – vorbei an einem Torwart, der mit jedem Tor schneller wird.
 
 **Genre:** Arcade-Sport, Penalty-Shootout
 
-**Controls:** Maus oder Finger bewegt das Fadenkreuz über das Tor; Klick/Tippen schießt – ist der Puck gerade beim Spieler, fliegt er Richtung Fadenkreuz, sonst Luftschlag.
+**Controls:** Maus oder Finger bewegt das Fadenkreuz über das Tor; Klick/Tippen schießt – ist ein Puck gerade beim Spieler, fliegt er Richtung Fadenkreuz, sonst Luftschlag, und man darf nochmal schlagen (mehrere Schläge pro Puck).
 
 **Question:** Macht die Kombination aus Timing (Puck annehmen) und Zielen (Lücke beim Torwart) Lust auf „noch eine Runde“?
 
@@ -29,7 +31,7 @@ Hockey-Shootout wie lagged.com/hockey-shootout: Spieler (Kohrener-Trikot, Nr. 10
 Startbildschirm mit Logo, Titel und „Spielen“. Nach dem Klick: Spieler unten, Tor oben, das Fadenkreuz folgt Maus/Finger. Ein Hinweis: „Zielen – und schießen, wenn der Puck bei dir ist“. Der erste Pass rollt langsam herein, der Torwart ist noch träge; ein Klick im richtigen Moment ergibt das erste Tor mit Netzwackeln, Jubel-Text und Punkten. Ab dem dritten oder vierten Pass folgt der Torwart dem Fadenkreuz – jetzt zählt, wohin du zielst.
 
 ## Challenge
-Ab dem 4. Pass reagiert der Torwart auf die Zielrichtung; jedes Tor macht ihn schneller und den Pass flotter. Gehalten, daneben oder Luftschlag kostet einen von 3 Versuchen *(provisional)*. Perfektes Timing gibt Bonuspunkte und ist schwerer zu halten. Nach etwa 8–12 Toren wird es richtig eng.
+Ab dem 4. Pass reagiert der Torwart auf die Zielrichtung; jedes Tor macht ihn schneller und den Pass flotter. Gehalten, daneben oder ein verpasster Puck kostet einen von 5 Versuchen; ein Luftschlag kostet nichts, außer `whiffCostsLife` ist 1. Perfektes Timing gibt Bonuspunkte und ist schwerer zu halten. Nach etwa 8–12 Toren wird es richtig eng.
 
 ## Core loop
 - Pass kommt von links oder rechts, das Fadenkreuz zielt auf eine Lücke.
@@ -39,13 +41,14 @@ Ab dem 4. Pass reagiert der Torwart auf die Zielrichtung; jedes Tor macht ihn sc
 
 ## Goal & fail state
 - Ziel: so viele Punkte wie möglich, auf die externe Highscore-Liste
-- Ende: 3 Fehlversuche (gehalten, daneben oder Luftschlag) *(provisional)*
+- Ende: alle Versuche verbraucht (Standard 5: gehalten, daneben oder verpasster Puck)
 
 ## Features
 - [x] Pass von wechselnden Seiten, Fadenkreuz per Maus und Touch, Treffer-Fenster beim Spieler, Luftschlag wenn der Puck nicht da ist
 - [ ] Sweet Spot: perfektes Timing = härterer, genauerer Schuss mit Leuchtspur
 - [ ] Torwart, der dem Fadenkreuz folgt und mit jedem Tor schneller wird
-- [x] Punkte, Serienbonus, 3 Versuche – groß sichtbar
+- [x] Punkte, Serienbonus, Versuche (Pucks) – groß sichtbar
+- [x] Mehrere Schläge pro Puck, mehrere Pucks pro Pass, Anzahl der Versuche – alles in `config.js` (lives, pucksPerPass, puckGap, swingsPerPuck, swingCooldown, whiffCostsLife)
 - [x] Spielende mit Formular (Name, E-Mail, Einwilligung mit Datenschutz-Link), Senden an eine austauschbare URL der externen Highscore-Seite *(inferred (strong))* (thin stand-in)
 - [x] Alle Bilder, Logos, Texte und Farben austauschbar in `config.js`; Texte auf Deutsch
 - [x] Läuft auf Handy (Hochformat) und Desktop *(provisional)*

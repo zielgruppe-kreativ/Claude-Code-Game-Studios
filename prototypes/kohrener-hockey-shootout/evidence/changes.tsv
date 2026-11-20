@@ -1,0 +1,1 @@
+iteration 1	mehrere Schläge pro Puck (Luftschlag kostet standardmäßig nichts), 5 statt 3 Versuche, 2 Pucks pro Pass, alles in config.js; Ergebnistexte stapeln sich	errors: none (Lauf auf bildfreier Kopie, da file:// das Pixel-Auslesen mit Bildern sperrt)	evidence/iteration-1-play.png
