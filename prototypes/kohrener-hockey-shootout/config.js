@@ -67,15 +67,22 @@ window.CONFIG = {
   goalShake: { value: 5, min: 0, max: 20, step: 1 },                   // px: Tor-Ebene bebt bei Pfosten/Latte
   goalShakeTime: { value: 0.35, min: 0.05, max: 1.5, step: 0.05 },     // s
 
+  // --- Figuren-Animation (gilt für Bild-Figuren aus assets/figuren/) ---
+  stickSwing: { value: 1, min: 0, max: 2, step: 0.05 },        // Faktor: wie weit der Schläger beim Schuss ausholt
+  goalieArmMax: { value: 1.4, min: 0, max: 3, step: 0.05 },    // rad: so weit drehen Blocker/Fanghand höchstens zum Puck
+
   // --- Ablauf ---
   resultTime: { value: 1.1, min: 0.3, max: 3, step: 0.1 },   // s Anzeige nach jedem Schuss
   keyAimSpeed: { value: 1.2, min: 0.2, max: 4, step: 0.1 },  // u/s Zielen mit Pfeiltasten
 };
 
 window.CONTENT = {
-  // Bilder: Pfade relativ zu index.html. player/goalie leer = gezeichnete Figur.
-  // Eigene freigestellte PNGs eintragen, z. B. player: 'assets/spieler.png'
-  // (Spieler: von hinten, Füße unten mittig; Torwart: von vorn, Füße unten mittig).
+  // Figuren: Name eines Ordners in assets/figuren/spieler/ bzw. assets/figuren/torwart/.
+  // 'gezeichnet' = die im Code gezeichnete Figur. Per URL überschreibbar:
+  //   index.html?spieler=kohrener-10&torwart=gezeichnet
+  // Neue Variante anlegen: assets/figuren/LIESMICH.md
+  figures: { player: 'kohrener-10', goalie: 'kohrener-01' },
+  // Bilder: Pfade relativ zu index.html.
   // Die Kulisse besteht aus drei Ebenen, alle gleich groß (imageW × imageH), von hinten nach vorn:
   //   background = Ebene 3: Himmel, Stadt, Bäume
   //   boards     = Ebene 2: Bande (PNG, oben und unten transparent)
@@ -86,8 +93,6 @@ window.CONTENT = {
     boards: 'assets/bande.png',
     goal: 'assets/tor.png',
     logo: 'assets/logo.png',
-    player: '',
-    goalie: '',
   },
   // Wo das Tor im Hintergrundbild liegt (Pixel im Originalbild, Innenkante der Pfosten).
   // Bei einem anderen Hintergrund diese Werte anpassen.

@@ -88,6 +88,50 @@ for (const [k, src] of Object.entries(C.images)) {
 }
 const ready = k => IMG[k] && IMG[k].complete && IMG[k].naturalWidth > 0;
 
+// ---- Figures (swappable): assets/figuren/<spieler|torwart>/<name>/figur.js ------------------
+// The variant comes from ?spieler= / ?torwart= in the URL, else from CONTENT.figures.
+// 'gezeichnet' (or a variant that fails to load) falls back to the figure drawn in code.
+// figur.js calls FIGUR({...}); its fields are described in assets/figuren/LIESMICH.md.
+const FIG = { player: null, goalie: null };
+const FIG_DIR = { player: 'spieler', goalie: 'torwart' };
+/** Name of the variant chosen for a role ('player' | 'goalie'). */
+function figureName(role) {
+  const n = params.get(FIG_DIR[role]) || C.figures[role] || 'gezeichnet';
+  return /^[\w-]+$/.test(n) ? n : 'gezeichnet'; // folder names only, no paths
+}
+window.FIGUR = def => { // called by each figur.js as it loads
+  const sc = document.currentScript, role = sc.dataset.role, base = sc.dataset.base;
+  const f = { ...def, k: def.fussY - def.helmY, teile: def.teile.map(t => ({ ...t, im: new Image() })) };
+  for (const t of f.teile) {
+    t.im.addEventListener('load', () => drawFrame());
+    t.im.addEventListener('error', () => console.warn('Figur: Bild fehlt', base + t.datei));
+    t.im.src = base + t.datei;
+  }
+  FIG[role] = f; layout(); drawFrame();
+};
+for (const role of Object.keys(FIG_DIR)) {
+  const name = figureName(role);
+  if (name === 'gezeichnet') continue;
+  const sc = document.createElement('script'), base = `assets/figuren/${FIG_DIR[role]}/${name}/`;
+  sc.src = base + 'figur.js'; sc.dataset.role = role; sc.dataset.base = base;
+  sc.onerror = () => console.warn('Figur nicht gefunden, nehme die gezeichnete:', base + 'figur.js');
+  document.head.appendChild(sc);
+}
+const figReady = f => f && f.teile.every(t => t.im.complete && t.im.naturalWidth > 0);
+/** Draw one part of a figure in canvas units of the figure (call inside its transform). */
+function drawFigPart(f, t, angle) {
+  if (angle && t.drehpunkt) {
+    const p = t.drehpunkt;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(angle); ctx.translate(-p.x, -p.y);
+    ctx.drawImage(t.im, 0, 0, f.leinwand.w, f.leinwand.h); ctx.restore();
+  } else ctx.drawImage(t.im, 0, 0, f.leinwand.w, f.leinwand.h);
+}
+/** Turn a point around a pivot. */
+function turn(pt, pv, a) {
+  const c = Math.cos(a), si = Math.sin(a), dx = pt.x - pv.x, dy = pt.y - pv.y;
+  return { x: pv.x + dx * c - dy * si, y: pv.y + dx * si + dy * c };
+}
+
 // ---- Screen ---------------------------------------------------------------------------
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -130,6 +174,12 @@ function layout() {
   L.px = Math.max(W / 2 - L.gw * 0.55, L.ph * 0.28);     // player x (feet centre)
   L.bladeX = L.px + L.ph * 0.48;                          // stick blade on the ice
   L.laneY = L.feet - L.ph * 0.03;                         // the pass travels along here, just behind the blade
+  const fp = FIG.player;
+  if (fp && fp.puck) { // a picture figure says where its blade touches the puck
+    const k = L.ph / fp.k;
+    L.bladeX = L.px + (fp.puck.x - fp.mitteX) * k;
+    L.laneY = L.feet - (fp.fussY - fp.puck.y) * k;
+  }
   L.hG = L.gh * 0.92;                                     // goalie height
 }
 // goal coordinates u (0 left post .. 1 right post), v (0 crossbar .. 1 ice) <-> screen
@@ -600,9 +650,13 @@ function stickAngle(swing) {
   return lerp(0.3, 0, clamp((swing - 0.14) / 0.2, 0, 1));           // recover
 }
 function drawPlayer(x, feet, h, swing) {
-  if (ready('player')) {
-    const im = IMG.player, w = h * im.naturalWidth / im.naturalHeight;
-    ctx.drawImage(im, x - w / 2, feet - h, w, h); return;
+  if (figReady(FIG.player)) { // picture figure: the stick turns around its pivot, the body stays
+    const f = FIG.player, k = h / f.k;
+    ctx.fillStyle = 'rgba(10,25,60,0.35)'; ctx.beginPath(); ctx.ellipse(x + h * 0.04, feet - h * 0.01, h * 0.36, h * 0.04, 0, 0, Math.PI * 2); ctx.fill();
+    const flip = f.puck && f.puck.x < f.mitteX ? -1 : 1; // a left-handed blade swings the other way
+    ctx.save(); ctx.translate(x - f.mitteX * k, feet - f.fussY * k); ctx.scale(k, k);
+    for (const t of f.teile) drawFigPart(f, t, t.rolle === 'schlaeger' ? stickAngle(swing) * tune.stickSwing * flip : 0);
+    ctx.restore(); return;
   }
   const N = COL.navy, S = COL.sky, G = COL.green, Wt = '#f7f9fc', ol = '#0e2459';
   ctx.save(); ctx.translate(x, feet); ctx.scale(h / 100, h / 100);
@@ -669,13 +723,34 @@ function drawPlayer(x, feet, h, swing) {
   ctx.restore();
 }
 
+// Picture goalie: the body leans, blocker (left) or catching glove (right, seen from the shooter)
+// turns at the shoulder so its hand points at the shot. reach is in local units, 100 = his height.
+function drawGoalieFigure(f, x, feet, h, lean, reach, caught) {
+  const k = h / f.k, u = f.k / 100; // screen px per figure px; figure px per local unit
+  ctx.fillStyle = 'rgba(10,25,60,0.3)'; ctx.beginPath(); ctx.ellipse(x, feet - h * 0.01, h * 0.38, h * 0.04, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.translate(x, feet); ctx.rotate(lean * 0.08); ctx.translate(-f.mitteX * k, -f.fussY * k); ctx.scale(k, k);
+  const target = reach && { x: f.mitteX + reach.dx * u, y: f.fussY + reach.dy * u };
+  const want = target ? (reach.dx >= 0 ? 'fanghand' : 'blocker') : null;
+  for (const t of f.teile) {
+    let a = 0;
+    if (t.rolle === want && t.drehpunkt && t.hand) {
+      const p = t.drehpunkt;
+      a = Math.atan2(target.y - p.y, target.x - p.x) - Math.atan2(t.hand.y - p.y, t.hand.x - p.x);
+      a = Math.atan2(Math.sin(a), Math.cos(a)); // shortest way round
+      a = clamp(a, -tune.goalieArmMax, tune.goalieArmMax) * reach.k;
+    }
+    drawFigPart(f, t, a);
+    if (caught && t.rolle === 'fanghand' && t.hand) { // the puck sits in the glove
+      const q = t.drehpunkt ? turn(t.hand, t.drehpunkt, a) : t.hand;
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.ellipse(q.x, q.y, f.k * 0.034, f.k * 0.016, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
 // The goalie, seen from the front. Local units: 100 = his height, origin at his feet.
 // reach: {dx, dy, k} toward the shot in local units, or null.
 function drawGoalie(x, feet, h, lean, reach, caught) {
-  if (ready('goalie')) {
-    const im = IMG.goalie, w = h * im.naturalWidth / im.naturalHeight;
-    ctx.save(); ctx.translate(x, feet); ctx.rotate(lean * 0.08); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); return;
-  }
+  if (figReady(FIG.goalie)) { drawGoalieFigure(FIG.goalie, x, feet, h, lean, reach, caught); return; }
   const N = COL.navy, S = '#2a86c8', Wt = '#f7f9fc', ol = '#0e2459';
   ctx.save(); ctx.translate(x, feet); ctx.scale(h / 100, h / 100);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -897,8 +972,8 @@ const scenes = {
       const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2c4f92'); g.addColorStop(1, '#a9c3e6');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       const y = H * 0.78, h = H * 0.55;
-      drawPlayer(W * 0.2, y, h, -1); text('Schütze (Nr. ' + C.player.number + ')', W * 0.2, y + 40, 26, '#fff');
-      drawGoalie(W * 0.5, y, h, 0, null, false); text('Torwart (Nr. ' + C.goalie.number + ')', W * 0.5, y + 40, 26, '#fff');
+      drawPlayer(W * 0.2, y, h, -1); text(FIG.player ? FIG.player.name : 'Schütze (Nr. ' + C.player.number + ')', W * 0.2, y + 40, 26, '#fff');
+      drawGoalie(W * 0.5, y, h, 0, null, false); text(FIG.goalie ? FIG.goalie.name : 'Torwart (Nr. ' + C.goalie.number + ')', W * 0.5, y + 40, 26, '#fff');
       drawPuck(W * 0.72, y - 30, 26, 0.4); text('Puck', W * 0.72, y + 40, 26, '#fff');
       drawCrosshair(W * 0.87, y - 60, 34, false); text('Fadenkreuz', W * 0.87, y + 40, 26, '#fff');
     },

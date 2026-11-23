@@ -39,3 +39,51 @@
   source: {vendor: "the person", product: "Fokussierter-Torwart-vor-Berliner-Winterkulisse-(1).png", url: "assets/ (project root)"}
   date: 2026-11-20
   ships: true
+- path: assets/figuren/spieler/kohrener-10/koerper.png
+  origin: you
+  tool: "image_gen with the person's pictures and templates; alpha cleaned, parts aligned on one canvas (see BEARBEITUNG.md in the delivery)"
+  source: {vendor: "the person", product: "Kohrener_Hockey_Figuren", url: "assets/Kohrener_Hockey_Figuren (project root)"}
+  date: 2026-11-23
+  ships: true
+- path: assets/figuren/spieler/kohrener-10/schlaeger.png
+  origin: you
+  tool: "image_gen with the person's pictures and templates; alpha cleaned, parts aligned on one canvas (see BEARBEITUNG.md in the delivery)"
+  source: {vendor: "the person", product: "Kohrener_Hockey_Figuren", url: "assets/Kohrener_Hockey_Figuren (project root)"}
+  date: 2026-11-23
+  ships: true
+- path: assets/figuren/torwart/kohrener-01/koerper.png
+  origin: you
+  tool: "image_gen with the person's pictures and templates; alpha cleaned, parts aligned on one canvas (see BEARBEITUNG.md in the delivery)"
+  source: {vendor: "the person", product: "Kohrener_Hockey_Figuren", url: "assets/Kohrener_Hockey_Figuren (project root)"}
+  date: 2026-11-23
+  ships: true
+- path: assets/figuren/torwart/kohrener-01/blocker.png
+  origin: you
+  tool: "image_gen with the person's pictures and templates; alpha cleaned, parts aligned on one canvas (see BEARBEITUNG.md in the delivery)"
+  source: {vendor: "the person", product: "Kohrener_Hockey_Figuren", url: "assets/Kohrener_Hockey_Figuren (project root)"}
+  date: 2026-11-23
+  ships: true
+- path: assets/figuren/torwart/kohrener-01/fanghand.png
+  origin: you
+  tool: "image_gen with the person's pictures and templates; alpha cleaned, parts aligned on one canvas (see BEARBEITUNG.md in the delivery)"
+  source: {vendor: "the person", product: "Kohrener_Hockey_Figuren", url: "assets/Kohrener_Hockey_Figuren (project root)"}
+  date: 2026-11-23
+  ships: true
+- path: assets/figuren/spieler/kohrener-10/figur.js
+  origin: code
+  tool: "written by hand: pivots and foot line from figuren.json of the delivery"
+  model: "claude-opus-5-5"
+  date: 2026-11-23
+  ships: true
+- path: assets/figuren/torwart/kohrener-01/figur.js
+  origin: code
+  tool: "written by hand: pivots and foot line from figuren.json of the delivery"
+  model: "claude-opus-5-5"
+  date: 2026-11-23
+  ships: true
+- path: assets/figuren/LIESMICH.md
+  origin: code
+  tool: "written by hand: pivots and foot line from figuren.json of the delivery"
+  model: "claude-opus-5-5"
+  date: 2026-11-23
+  ships: true
