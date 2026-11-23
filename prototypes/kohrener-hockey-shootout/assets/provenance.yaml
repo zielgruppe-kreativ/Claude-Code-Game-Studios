@@ -14,6 +14,24 @@
   tool: "Pillow script: goalie and its ice reflection painted out of the person's picture"
   source: {vendor: "the person", product: "Fokussierter-Torwart-vor-Berliner-Winterkulisse-(1).png", url: "assets/ (project root)"}
   date: 2026-11-20
+  ships: false               # source of the three layers below; the game draws the layers
+- path: assets/hintergrund.jpg
+  origin: you
+  tool: "Pillow script (layers.py): far layer of background.jpg, sky and skyline rebuilt behind the goal"
+  source: {vendor: "the person", product: "Fokussierter-Torwart-vor-Berliner-Winterkulisse-(1).png", url: "assets/ (project root)"}
+  date: 2026-11-21
+  ships: true
+- path: assets/bande.png
+  origin: you
+  tool: "Pillow script (layers.py): boards strip of background.jpg, plain board tiled behind the goal"
+  source: {vendor: "the person", product: "Fokussierter-Torwart-vor-Berliner-Winterkulisse-(1).png", url: "assets/ (project root)"}
+  date: 2026-11-21
+  ships: true
+- path: assets/tor.png
+  origin: you
+  tool: "Pillow script (layers.py): ice surface of background.jpg; then tor_ohne_rahmen.py (2026-11-23): painted goal frame and net removed (transparent above the ice, ice under the goal replaced, red lines redrawn) – the game draws the goal"
+  source: {vendor: "the person", product: "Fokussierter-Torwart-vor-Berliner-Winterkulisse-(1).png", url: "assets/ (project root)"}
+  date: 2026-11-21
   ships: true
 - path: assets/logo.png
   origin: you

@@ -63,6 +63,10 @@ window.CONFIG = {
   pointsPerfect: { value: 100, min: 0, max: 1000, step: 10 },
   pointsCorner: { value: 50, min: 0, max: 1000, step: 10 },  // Schuss in den Winkel
 
+  // --- Ebenen-Animation (0 = aus) ---
+  goalShake: { value: 5, min: 0, max: 20, step: 1 },                   // px: Tor-Ebene bebt bei Pfosten/Latte
+  goalShakeTime: { value: 0.35, min: 0.05, max: 1.5, step: 0.05 },     // s
+
   // --- Ablauf ---
   resultTime: { value: 1.1, min: 0.3, max: 3, step: 0.1 },   // s Anzeige nach jedem Schuss
   keyAimSpeed: { value: 1.2, min: 0.2, max: 4, step: 0.1 },  // u/s Zielen mit Pfeiltasten
@@ -72,8 +76,15 @@ window.CONTENT = {
   // Bilder: Pfade relativ zu index.html. player/goalie leer = gezeichnete Figur.
   // Eigene freigestellte PNGs eintragen, z. B. player: 'assets/spieler.png'
   // (Spieler: von hinten, Füße unten mittig; Torwart: von vorn, Füße unten mittig).
+  // Die Kulisse besteht aus drei Ebenen, alle gleich groß (imageW × imageH), von hinten nach vorn:
+  //   background = Ebene 3: Himmel, Stadt, Bäume
+  //   boards     = Ebene 2: Bande (PNG, oben und unten transparent)
+  //   goal       = Ebene 1: Eisfläche + Tor (PNG, Tormaul transparent – dort sieht man Bande und Himmel)
+  // boards/goal leer = nur background wird gezeichnet (ein einziges Komplettbild geht also auch).
   images: {
-    background: 'assets/background.jpg',
+    background: 'assets/hintergrund.jpg',
+    boards: 'assets/bande.png',
+    goal: 'assets/tor.png',
     logo: 'assets/logo.png',
     player: '',
     goalie: '',
@@ -83,6 +94,7 @@ window.CONTENT = {
   background: {
     imageW: 1606, imageH: 979,
     goal: { left: 560, right: 1042, top: 178, bottom: 528, post: 19 },
+    iceTop: 503, // Pixelzeile, an der Bande und Eis sich treffen (Drehpunkt, falls eine Ebene gezoomt wird)
     zoomLandscape: 1.0, zoomPortrait: 1.0,
     anchorY: 0, // 0 = Bild oben bündig, 1 = unten bündig
     drawGoal: true, // Tor mit Netz über das Bild zeichnen
