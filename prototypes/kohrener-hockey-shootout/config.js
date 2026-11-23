@@ -13,10 +13,10 @@ window.CONFIG = {
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
 
   // --- Versuche ---
-  lives: { value: 5, min: 1, max: 20, step: 1 },              // Versuche (Pucks oben rechts): so viele Fehlversuche bis Spielende
+  lives: { value: 9, min: 1, max: 20, step: 1 },              // Versuche (Pucks oben rechts): so viele Fehlversuche bis Spielende
 
   // --- Pucks und Schläge ---
-  pucksPerPass: { value: 2, min: 1, max: 6, step: 1 },        // Pucks, die pro Pass hintereinander hereinrollen
+  pucksPerPass: { value: 3, min: 1, max: 6, step: 1 },        // Pucks, die pro Pass hintereinander hereinrollen
   puckGap: { value: 0.55, min: 0.2, max: 2, step: 0.05 },     // s Abstand zwischen den Pucks eines Passes
   swingsPerPuck: { value: 3, min: 1, max: 10, step: 1 },      // Schläge pro Puck (pro Pass: × pucksPerPass)
   swingCooldown: { value: 0.22, min: 0.05, max: 1, step: 0.01 }, // s Pause zwischen zwei Schlägen
@@ -69,6 +69,26 @@ window.CONFIG = {
 
   // --- Figuren-Animation (gilt für Bild-Figuren aus assets/figuren/) ---
   stickSwing: { value: 1, min: 0, max: 2, step: 0.05 },        // Faktor: wie weit der Schläger beim Schuss ausholt
+
+  // --- Schlag-Animation des Spielers (Winkel in rad, Zeiten in s) ---
+  readyDist: { value: 260, min: 0, max: 800, step: 10 },       // so weit vor der Schaufel beginnt er auszuholen (Spieleinheiten)
+  windupAngle: { value: 0.6, min: 0, max: 1.5, step: 0.05 },   // Ausholen: Schläger hebt sich, während der Puck kommt
+  strikeTime: { value: 0.05, min: 0.02, max: 0.3, step: 0.01 },// vom Ausholen bis zum Puckkontakt
+  followTime: { value: 0.09, min: 0.02, max: 0.4, step: 0.01 },// Durchschwung bis zum höchsten Punkt
+  followAngle: { value: 0.45, min: 0, max: 1.5, step: 0.05 },  // Durchschwung: so hoch geht die Schaufel nach dem Schlag
+  foreshorten: { value: 0.4, min: 0, max: 0.8, step: 0.05 },   // im Durchschwung zeigt der Schläger zum Tor: so viel kürzer wirkt er
+  recoverTime: { value: 0.32, min: 0.1, max: 1, step: 0.02 },  // zurück in die Grundstellung, mit leichtem Nachfedern
+  bodyLean: { value: 0.07, min: 0, max: 0.3, step: 0.01 },     // Körper neigt sich mit dem Schläger (Anteil des Schlägerwinkels)
+  bodySquat: { value: 0.04, min: 0, max: 0.15, step: 0.005 },  // geht beim Ausholen etwas in die Knie (Anteil der Höhe)
+  bodyShift: { value: 0.03, min: 0, max: 0.12, step: 0.005 },  // Gewichtsverlagerung zur Schlagseite (Anteil der Höhe)
+  stickGhosts: { value: 3, min: 0, max: 6, step: 1 },          // Nachbilder des Schlägers beim Durchziehen
+  hitStop: { value: 0.05, min: 0, max: 0.2, step: 0.01 },      // Standbild im Moment des Treffers
+  shotKick: { value: 6, min: 0, max: 20, step: 1 },            // Kamera-Ruck in Schussrichtung (Spieleinheiten)
+  hitSparks: { value: 1.6, min: 0, max: 4, step: 0.1 },        // Faktor für die Eissplitter beim Treffer
+  // nur für Bildfolgen (Variante mit 'schlag: [...]' in figur.js):
+  frameReady1: { value: 0.25, min: 0, max: 1, step: 0.05 },    // ab dieser Bereitschaft Bild 2 „Bereit“ (0 = Puck weit weg, 1 = an der Schaufel)
+  frameReady2: { value: 0.7, min: 0, max: 1, step: 0.05 },     // ab hier Bild 3 „Ausholen“
+  frameHitShare: { value: 0.5, min: 0.1, max: 1, step: 0.05 }, // so lange (Anteil von followTime) bleibt Bild 4 „Treffer“ stehen
   goalieArmMax: { value: 1.4, min: 0, max: 3, step: 0.05 },    // rad: so weit drehen Blocker/Fanghand höchstens zum Puck
 
   // --- Ablauf ---
@@ -81,7 +101,7 @@ window.CONTENT = {
   // 'gezeichnet' = die im Code gezeichnete Figur. Per URL überschreibbar:
   //   index.html?spieler=kohrener-10&torwart=gezeichnet
   // Neue Variante anlegen: assets/figuren/LIESMICH.md
-  figures: { player: 'kohrener-10', goalie: 'kohrener-01' },
+  figures: { player: 'kohrener-10-folge', goalie: 'kohrener-01' },
   // Bilder: Pfade relativ zu index.html.
   // Die Kulisse besteht aus drei Ebenen, alle gleich groß (imageW × imageH), von hinten nach vorn:
   //   background = Ebene 3: Himmel, Stadt, Bäume

@@ -6,7 +6,8 @@ Jede Variante ist ein eigener Ordner:
 ```
 assets/figuren/
 ├── spieler/
-│   └── kohrener-10/        figur.js, koerper.png, schlaeger.png
+│   ├── kohrener-10/        figur.js, koerper.png, schlaeger.png          (Teile: Schläger wird gedreht)
+│   └── kohrener-10-folge/  figur.js, spieler-schlag-1…6.png              (Bildfolge: 6 ganze Posen)
 └── torwart/
     └── kohrener-01/        figur.js, koerper.png, blocker.png, fanghand.png
 ```
@@ -39,7 +40,8 @@ Ordnernamen bestehen nur aus Buchstaben, Ziffern, `-` und `_`.
 | `helmY` | Oberkante Helm. Helm bis Fußlinie = Figurenhöhe im Spiel |
 | `fussY` | Fußlinie; sie steht auf dem Eis |
 | `puck` | nur Spieler: Puckkontakt auf der Schaufel in Grundstellung. Daraus berechnet das Spiel, wo der Pass ankommt |
-| `teile` | Liste der Bilder **von hinten nach vorn** |
+| `teile` | Liste der Bilder **von hinten nach vorn** (Teile-Variante) |
+| `schlag` | nur Spieler, statt `teile`: genau 6 ganze Posen in der Reihenfolge Grundstellung, Bereit, Ausholen, Treffer, Durchschwung, Ausklingen (Bildfolge-Variante) |
 
 Jedes Teil: `{ rolle, datei, drehpunkt?, hand? }`. Die `rolle` bestimmt die Animation:
 
@@ -53,3 +55,11 @@ Jedes Teil: `{ rolle, datei, drehpunkt?, hand? }`. Die `rolle` bestimmt die Anim
 Links und rechts gelten beim Torwart aus Sicht des Schützen. Andere Rollennamen werden einfach unbewegt gezeichnet, z. B. für ein zusätzliches Teil wie eine Trinkflasche auf dem Tor.
 
 Wie weit sich Schläger und Arme bewegen, regeln `stickSwing` und `goalieArmMax` in `config.js`.
+
+## Bildfolge statt Teile (Spieler)
+
+Eine Variante mit `schlag: [...]` zeigt je nach Lage ein ganzes Bild: Bild 1 bis 3, während der Puck
+heranrollt (Grenzen: `frameReady1`, `frameReady2`), beim Schuss 4 (Treffer, Dauer `frameHitShare`),
+dann 5 und 6 und wieder 1. Die Zeiten kommen aus denselben Reglern wie bei der Teile-Variante
+(`strikeTime`, `followTime`, `recoverTime`). Vorlagen und Prompts für neue Bildfolgen:
+`design/grafik-vorlagen/schlag/ANLEITUNG-SCHLAG.md`.

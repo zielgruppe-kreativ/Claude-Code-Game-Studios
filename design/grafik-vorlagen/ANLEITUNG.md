@@ -56,9 +56,10 @@ mitschicken.
 
 Jede Pose ist ein komplettes Bild auf derselben Leinwand. Gut, wenn ein Illustrator von Hand zeichnet.
 
-**Spieler (4):** `spieler-1-grundstellung.png`, `spieler-2-ausholen.png`, `spieler-3-treffmoment.png`,
-`spieler-4-durchschwung.png` – in 1 und 3 liegt die Schaufel auf dem grünen Kreuz. Auch hier von
-hinten: Hände und der größte Teil des Schafts sind vom Körper verdeckt.
+**Spieler (6): Schlag als Bildfolge** – Vorlagen je Phase, Referenzbilder und fertige Prompts für
+die Bild-KI stehen in [`schlag/ANLEITUNG-SCHLAG.md`](schlag/ANLEITUNG-SCHLAG.md): Grundstellung, Bereit,
+Ausholen, Treffer, Durchschwung, Ausklingen. In Grundstellung und Treffer liegt die Schaufel auf dem
+grünen Kreuz. Auch hier von hinten: Hände und der größte Teil des Schafts sind vom Körper verdeckt.
 
 **Torwart (9, optional 10):** `torwart-grundstellung`, `-schritt-links`, `-schritt-rechts`,
 `-fanghand-oben`, `-fanghand-mitte`, `-blocker-oben`, `-blocker-mitte`, `-schoner-links`,

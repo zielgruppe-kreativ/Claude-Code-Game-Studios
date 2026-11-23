@@ -101,8 +101,9 @@ function figureName(role) {
 }
 window.FIGUR = def => { // called by each figur.js as it loads
   const sc = document.currentScript, role = sc.dataset.role, base = sc.dataset.base;
-  const f = { ...def, k: def.fussY - def.helmY, teile: def.teile.map(t => ({ ...t, im: new Image() })) };
-  for (const t of f.teile) {
+  const f = { ...def, k: def.fussY - def.helmY, teile: (def.teile || []).map(t => ({ ...t, im: new Image() })) };
+  if (def.schlag) f.schlag = def.schlag.map(datei => ({ datei, im: new Image() })); // shot as a picture sequence
+  for (const t of f.teile.concat(f.schlag || [])) {
     t.im.addEventListener('load', () => drawFrame());
     t.im.addEventListener('error', () => console.warn('Figur: Bild fehlt', base + t.datei));
     t.im.src = base + t.datei;
@@ -117,12 +118,24 @@ for (const role of Object.keys(FIG_DIR)) {
   sc.onerror = () => console.warn('Figur nicht gefunden, nehme die gezeichnete:', base + 'figur.js');
   document.head.appendChild(sc);
 }
-const figReady = f => f && f.teile.every(t => t.im.complete && t.im.naturalWidth > 0);
+const figReady = f => f && f.teile.concat(f.schlag || []).every(t => t.im.complete && t.im.naturalWidth > 0);
+/** Which picture of a shot sequence (0..5) shows now. Pictures: 0 Grundstellung, 1 Bereit,
+ *  2 Ausholen, 3 Treffer, 4 Durchschwung, 5 Ausklingen. While waiting the ready level picks 0-2;
+ *  a strike runs 2 -> 3 (at contact) -> 4 -> 5 -> back to waiting. */
+function shotFrame(swing, ready) {
+  if (swing < 0) return ready < tune.frameReady1 ? 0 : ready < tune.frameReady2 ? 1 : 2;
+  const t1 = tune.strikeTime, t2 = t1 + tune.followTime;
+  if (swing < t1) return 2;
+  if (swing < t1 + tune.followTime * tune.frameHitShare) return 3;
+  if (swing < t2 + tune.recoverTime * 0.35) return 4;
+  if (swing < t2 + tune.recoverTime * 0.85) return 5;
+  return 0;
+}
 /** Draw one part of a figure in canvas units of the figure (call inside its transform). */
-function drawFigPart(f, t, angle) {
-  if (angle && t.drehpunkt) {
+function drawFigPart(f, t, angle, scale = 1) {
+  if ((angle || scale !== 1) && t.drehpunkt) {
     const p = t.drehpunkt;
-    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(angle); ctx.translate(-p.x, -p.y);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(angle); ctx.scale(scale, scale); ctx.translate(-p.x, -p.y);
     ctx.drawImage(t.im, 0, 0, f.leinwand.w, f.leinwand.h); ctx.restore();
   } else ctx.drawImage(t.im, 0, 0, f.leinwand.w, f.leinwand.h);
 }
@@ -293,7 +306,8 @@ function reset() {
     phase: 'warn', phaseT: 0, side: 1,
     pucks: [], toSpawn: 0, spawnT: 0, flights: [], rebounds: [], inNet: [],
     swingsLeft: 0, swingCool: 0, buffer: null,
-    swing: -1, pops: [], parts: [], ripple: null, shake: 0, shakeFlip: 1, goalHit: 0,
+    swing: -1, swingFrom: 0, ready: 0, hitStop: 0, kick: null,
+    pops: [], parts: [], ripple: null, shake: 0, shakeFlip: 1, goalHit: 0,
   };
   newPass();
 }
@@ -370,7 +384,7 @@ function tryFire() {
   const st = state;
   if (st.phase !== 'warn' && st.phase !== 'pass') return;
   if (st.swingCool > 0 || st.swingsLeft <= 0 || st.buffer) return;
-  st.swing = 0; st.swingCool = tune.swingCooldown; st.swingsLeft--;
+  st.swing = 0; st.swingFrom = readyAngle(st.ready); st.swingCool = tune.swingCooldown; st.swingsLeft--;
   const p = puckInWindow();
   if (p) { shoot(p); return; }
   for (const q of st.pucks) { // pressed a moment early: it fires when the puck arrives
@@ -382,7 +396,10 @@ function tryFire() {
 }
 function shoot(p) {
   const st = state;
-  p.done = true; st.buffer = null; st.swing = Math.max(st.swing, 0.06);
+  p.done = true; st.buffer = null;
+  if (st.swing < 0) st.swingFrom = readyAngle(st.ready);
+  st.swing = contactTime(); // the blade meets the puck now: the hit-stop holds this pose, the trail shows the way down
+  st.hitStop = tune.hitStop;
   const e = Math.abs(p.x - L.bladeX) / L.unit;
   const perfect = e <= tune.perfectWindow;
   const bad = clamp((e - tune.perfectWindow) / Math.max(1, tune.hitWindow - tune.perfectWindow), 0, 1);
@@ -391,8 +408,11 @@ function shoot(p) {
   st.flights.push({ fromX: p.x, fromY: L.laneY - 4 * L.unit, u: tu, v: Math.min(tv, 0.97), t: 0, k: 0,
     x: p.x, y: L.laneY, dur: perfect ? tune.perfectShotTime : tune.shotTime, perfect, spin: rng() * 6, trail: [] });
   st.pucks = st.pucks.filter(q => q !== p);
-  if (perfect) { SFX.perfect(); shards(L.bladeX, L.laneY, 16, 1.6, 'rgba(160,225,255,0.95)'); }
-  else { SFX.slap(); shards(L.bladeX, L.laneY, 7, 1.3, 'rgba(230,245,255,0.9)'); }
+  const kx = gx(tu) - L.bladeX, ky = gy(tv) - L.laneY, kl = Math.hypot(kx, ky) || 1;
+  st.kick = { x: kx / kl, y: ky / kl, t: 0 };
+  const sp = tune.hitSparks;
+  if (perfect) { SFX.perfect(); shards(L.bladeX, L.laneY, Math.round(16 * sp), 1.6, 'rgba(160,225,255,0.95)'); }
+  else { SFX.slap(); shards(L.bladeX, L.laneY, Math.round(7 * sp), 1.3, 'rgba(230,245,255,0.9)'); }
   events.push({ type: 'shot', perfect, u: +tu.toFixed(3), v: +tv.toFixed(3) });
 }
 function resolveShot(s) {
@@ -442,8 +462,19 @@ function resolveShot(s) {
 // ---- One play step --------------------------------------------------------------------------
 function updatePlay(dt) {
   const st = state, g = st.goalie;
+  if (st.hitStop > 0) { st.hitStop -= dt; return; } // the moment of the hit holds still
   st.t += dt; st.phaseT += dt;
   st.swingCool = Math.max(0, st.swingCool - dt);
+  { // he winds up while a puck rolls toward the blade
+    let want = 0;
+    for (const q of st.pucks) {
+      if (q.done || Math.sign(L.bladeX - q.x) !== Math.sign(q.vx)) continue;
+      const d = (Math.abs(q.x - L.bladeX) - hitWin()) / L.unit;
+      want = Math.max(want, clamp(1 - d / Math.max(1, tune.readyDist), 0, 1));
+    }
+    if (st.buffer) want = 1;
+    st.ready = lerp(st.ready, want, 1 - Math.exp(-dt * 14));
+  }
   // aim: pointer, else arrow keys
   if (ptr.has) { st.aim.u = gu(ptr.x); st.aim.v = gv(ptr.y); ptr.has = false; }
   const ka = tune.keyAimSpeed * dt;
@@ -513,7 +544,8 @@ function updatePlay(dt) {
     if (st.lives <= 0) { endGame(); return; }
     newPass();
   }
-  if (st.swing >= 0) { st.swing += dt; if (st.swing > 0.35) st.swing = -1; }
+  if (st.swing >= 0) { st.swing += dt; if (st.swing > tune.strikeTime + tune.followTime + tune.recoverTime) st.swing = -1; }
+  if (st.kick) { st.kick.t += dt; if (st.kick.t > 0.18) st.kick = null; }
   if (st.ripple) { st.ripple.t += dt; if (st.ripple.t > 2) st.ripple = null; }
   st.shake = Math.max(0, st.shake - dt); st.shakeFlip = -st.shakeFlip;
   st.goalHit = Math.max(0, st.goalHit - dt);
@@ -643,29 +675,79 @@ function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x
 
 // The shooter, seen from behind: Kohrener jersey, number 10. Local units: 100 = his height,
 // origin at his feet, up is negative. swing: seconds since the swing began, or -1.
-function stickAngle(swing) {
-  if (swing < 0) return 0;
-  if (swing < 0.06) return -0.55 * (swing / 0.06);                  // snap back (instant pose)
-  if (swing < 0.14) return lerp(-0.55, 0.3, (swing - 0.06) / 0.08); // strike
-  return lerp(0.3, 0, clamp((swing - 0.14) / 0.2, 0, 1));           // recover
+// Stick pose: angle a (negative = blade up), len (1 = full length; shorter while the stick
+// points toward the goal in the follow-through), w (how far wound up, 0..1), p (follow-through, 0..1).
+const easeOut = t => 1 - (1 - t) * (1 - t);
+/** Stick angle while waiting: lifted as the puck comes (ready 0..1). */
+function readyAngle(ready) { return -tune.windupAngle * easeOut(clamp(ready, 0, 1)); }
+/** Seconds into the strike at which the blade meets the puck. */
+function contactTime() { return tune.strikeTime; }
+/** swing = seconds since the strike began (or -1); from = the angle it started at. */
+function stickPose(swing, ready = 0, from = 0) {
+  const W = Math.max(0.01, tune.windupAngle);
+  if (swing < 0) { const a = readyAngle(ready); return { a, len: 1, w: -a / W, p: 0 }; }
+  const t1 = tune.strikeTime, t2 = t1 + tune.followTime;
+  let a, p;
+  if (swing < t1) { const k = swing / t1; a = lerp(from, 0, k * k); p = 0; }    // strike: accelerates down to the puck
+  else if (swing < t2) { p = easeOut((swing - t1) / tune.followTime); a = -tune.followAngle * p; } // through and up
+  else {                                                                       // settle back, with a small rebound
+    const x = clamp((swing - t2) / tune.recoverTime, 0, 1);
+    p = Math.max(-0.08, (1 - x) * (1 - x) * Math.cos(x * Math.PI * 1.2)); a = -tune.followAngle * Math.max(0, p);
+  }
+  return { a, len: 1 - tune.foreshorten * Math.max(0, p), w: p > 0 ? 0 : clamp(-a / W, 0, 1), p };
 }
-function drawPlayer(x, feet, h, swing) {
-  if (figReady(FIG.player)) { // picture figure: the stick turns around its pivot, the body stays
-    const f = FIG.player, k = h / f.k;
+/** Whole-body pose that goes with a stick pose: weight on the blade side while winding up,
+ *  over to the other side through the shot. */
+function bodyPose(sp, ready) {
+  const wind = Math.max(sp.w, sp.p > 0 ? 0 : easeOut(clamp(ready, 0, 1)) * 0.5);
+  return {
+    lean: tune.bodyLean * (wind * 0.6 - sp.p),
+    squat: tune.bodySquat * Math.max(wind, sp.p * 0.5),
+    shift: tune.bodyShift * (wind * 0.5 - sp.p),
+  };
+}
+function drawPlayer(x, feet, h, swing, ready = 0, from = 0) {
+  const sp = s => { const q = stickPose(s, ready, from); q.a *= tune.stickSwing; return q; };
+  const cur = sp(swing), a = cur.a, pose = bodyPose(cur, ready);
+  if (figReady(FIG.player) && FIG.player.schlag) { // picture sequence: the pictures carry the whole movement
+    const f = FIG.player, k = h / f.k, n = shotFrame(swing, ready);
     ctx.fillStyle = 'rgba(10,25,60,0.35)'; ctx.beginPath(); ctx.ellipse(x + h * 0.04, feet - h * 0.01, h * 0.36, h * 0.04, 0, 0, Math.PI * 2); ctx.fill();
-    const flip = f.puck && f.puck.x < f.mitteX ? -1 : 1; // a left-handed blade swings the other way
     ctx.save(); ctx.translate(x - f.mitteX * k, feet - f.fussY * k); ctx.scale(k, k);
-    for (const t of f.teile) drawFigPart(f, t, t.rolle === 'schlaeger' ? stickAngle(swing) * tune.stickSwing * flip : 0);
+    if (tune.stickGhosts > 0 && (n === 3 || n === 4)) { // motion smear: the picture before shows faintly
+      ctx.globalAlpha = 0.22; ctx.drawImage(f.schlag[n - 1].im, 0, 0, f.leinwand.w, f.leinwand.h); ctx.globalAlpha = 1;
+    }
+    ctx.drawImage(f.schlag[n].im, 0, 0, f.leinwand.w, f.leinwand.h);
+    ctx.restore(); return;
+  }
+  if (figReady(FIG.player)) { // picture figure: the stick turns around its pivot, the body leans, dips and shifts
+    const f = FIG.player, k = h / f.k;
+    const flip = f.puck && f.puck.x < f.mitteX ? -1 : 1; // a left-handed blade swings the other way
+    ctx.fillStyle = 'rgba(10,25,60,0.35)'; ctx.beginPath(); ctx.ellipse(x + h * 0.04 * flip, feet - h * 0.01, h * 0.36, h * 0.04, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.translate(x + pose.shift * h * flip, feet); ctx.rotate(pose.lean * flip); ctx.scale(1 + pose.squat * 0.4, 1 - pose.squat);
+    ctx.translate(-f.mitteX * k, -f.fussY * k); ctx.scale(k, k);
+    const ghosts = swing >= 0 && swing < tune.strikeTime + tune.followTime ? tune.stickGhosts : 0;
+    for (const t of f.teile) {
+      if (t.rolle === 'schlaeger') {
+        for (let i = ghosts; i >= 1; i--) { // motion trail: where the stick just was
+          ctx.globalAlpha = 0.28 * (1 - i / (ghosts + 1));
+          const g = sp(Math.max(0, swing - i * 0.014)); drawFigPart(f, t, g.a * flip, g.len);
+        }
+        ctx.globalAlpha = 1;
+        drawFigPart(f, t, a * flip, cur.len);
+      } else drawFigPart(f, t, 0);
+    }
     ctx.restore(); return;
   }
   const N = COL.navy, S = COL.sky, G = COL.green, Wt = '#f7f9fc', ol = '#0e2459';
   ctx.save(); ctx.translate(x, feet); ctx.scale(h / 100, h / 100);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   ctx.fillStyle = 'rgba(10,25,60,0.35)'; ctx.beginPath(); ctx.ellipse(4, -1, 36, 4, 0, 0, Math.PI * 2); ctx.fill(); // shadow
+  ctx.translate(pose.shift * 100, 0); ctx.rotate(pose.lean); ctx.scale(1 + pose.squat * 0.4, 1 - pose.squat);
   // stick first, pivoting at the (hidden) top hand: the body covers hands and most of the shaft,
   // only the lower shaft and the blade show to his right
-  const a = stickAngle(swing), top = { x: -20, y: -57 };
-  ctx.save(); ctx.translate(top.x, top.y); ctx.rotate(a);
+  const top = { x: -20, y: -57 };
+  ctx.save(); ctx.translate(top.x, top.y); ctx.rotate(a); ctx.scale(cur.len, cur.len);
   ctx.strokeStyle = '#1b1d22'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-2, -4); ctx.lineTo(62, 53); ctx.stroke();
   ctx.strokeStyle = S; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(30, 24.5); ctx.lineTo(45, 38); ctx.stroke();
   ctx.fillStyle = '#f2f2ee'; ctx.strokeStyle = '#30333a'; ctx.lineWidth = 0.6; // taped blade
@@ -864,6 +946,7 @@ function drawPlay() {
   const st = state, g = st.goalie;
   ctx.save();
   if (st.shake > 0) ctx.translate(st.shakeFlip * st.shake * 14, 0);
+  if (st.kick) { const k = Math.sin(Math.min(1, st.kick.t / 0.18) * Math.PI) * tune.shotKick * L.unit; ctx.translate(st.kick.x * k, st.kick.y * k); }
   drawBackground();
   const ga = layerAnim('goal'); // net, goalie and frame move with the goal layer
   ctx.save(); ctx.translate(ga.dx, ga.dy);
@@ -891,7 +974,7 @@ function drawPlay() {
     ctx.beginPath(); ctx.moveTo(p.x, p.y + 2); ctx.lineTo(p.x - Math.sign(p.vx) * 40 * L.unit, p.y + 2); ctx.stroke();
     drawPuck(p.x, p.y, 11 * L.unit, p.rot);
   }
-  drawPlayer(L.px, L.feet, L.ph, st.swing);
+  drawPlayer(L.px, L.feet, L.ph, st.swing, st.ready, st.swingFrom);
   for (const s of st.flights) { // each shot, with its trail
     ctx.save(); ctx.lineCap = 'round';
     for (let i = 1; i < s.trail.length; i++) {
