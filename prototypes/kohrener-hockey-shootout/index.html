@@ -34,6 +34,19 @@
   #card .secondary { background: #e4ecf8; color: #1d3f8f; }
   #card .msg { min-height: 18px; font-size: 13px; margin-top: 10px; color: #1d3f8f; }
   #card .msg.err { color: #b3151d; }
+  #f-result h2 { margin: 0; font-size: 22px; }
+  #r-sub { margin: 2px 0 10px; font-size: 14px; color: #3d5a96; }
+  #r-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid #e4ecf8; max-height: 46vh; overflow-y: auto; }
+  #r-list li { display: flex; gap: 10px; align-items: center; padding: 7px 6px; border-bottom: 1px solid #edf2fa; font-size: 15px; }
+  #r-list .rk { width: 30px; text-align: right; font-weight: bold; color: #5a6f99; font-variant-numeric: tabular-nums; }
+  #r-list .nm { flex: 1; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #r-list .sc { font-weight: bold; font-variant-numeric: tabular-nums; }
+  #r-list .dt { font-size: 12px; color: #7d8aa3; font-variant-numeric: tabular-nums; }
+  #r-list li.me { background: #fff3c4; border-radius: 8px; }
+  #r-list li.gap { justify-content: center; color: #9aa7bd; padding: 2px; border: 0; }
+  #r-list li.top1 .rk { color: #c99700; } #r-list li.top2 .rk { color: #7d8aa3; } #r-list li.top3 .rk { color: #b06a2c; }
+  #r-link { display: inline-block; margin-top: 10px; font-size: 14px; font-weight: bold; }
+  #f-result:not([hidden]) ~ .msg:empty { display: none; }
   @media (max-height: 500px) { /* phone held sideways: compact card below the score line */
     #form { align-items: flex-start; }
     #card { margin-top: 80px; padding: 10px 16px 8px; max-height: calc(100vh - 106px); overflow-y: auto; }
@@ -44,6 +57,9 @@
     #card .row { margin-top: 8px; }
     #card button { padding: 8px; }
     #card .msg { min-height: 0; margin-top: 4px; }
+    #r-list { max-height: calc(100vh - 230px); }
+    #r-list li { padding: 4px 6px; font-size: 14px; }
+    #f-result h2 { font-size: 18px; }
   }
 </style>
 </head>
@@ -51,12 +67,20 @@
 <canvas id="game"></canvas>
 <div id="form" hidden>
   <form id="card" novalidate>
+    <div id="f-fields">
     <h2 id="f-title"></h2>
     <label for="f-name" id="f-name-l"></label>
     <input id="f-name" type="text" maxlength="40" autocomplete="name">
     <label for="f-email" id="f-email-l"></label>
     <input id="f-email" type="email" maxlength="120" autocomplete="email">
     <label class="consent"><input id="f-consent" type="checkbox"><span><span id="f-consent-t"></span> <a id="f-privacy" target="_blank" rel="noopener"></a></span></label>
+    </div>
+    <div id="f-result" hidden>
+      <h2 id="r-title"></h2>
+      <p id="r-sub"></p>
+      <ol id="r-list"></ol>
+      <a id="r-link" target="_blank" rel="noopener" hidden></a>
+    </div>
     <div class="row">
       <button type="submit" class="primary" id="f-submit"></button>
       <button type="button" class="secondary" id="f-again"></button>
@@ -1225,9 +1249,51 @@ $('f-title').textContent = TX.formTitle; $('f-name-l').textContent = TX.formName
 $('f-consent-t').textContent = TX.formConsent; $('f-submit').textContent = TX.formSubmit; $('f-again').textContent = TX.formAgain;
 if (C.highscore.privacyUrl) { $('f-privacy').textContent = TX.formPrivacy; $('f-privacy').href = C.highscore.privacyUrl; }
 let sent = false;
+const PLAYER_KEY = C.highscore.gameId + ':player'; // name and e-mail of the last entry, only on this device
 function showForm(on) {
   $('form').hidden = !on;
-  if (on) { sent = false; $('f-msg').textContent = ''; $('f-msg').className = 'msg'; $('f-submit').disabled = false; }
+  if (on) {
+    sent = false; $('f-msg').textContent = ''; $('f-msg').className = 'msg'; $('f-submit').disabled = false;
+    $('f-fields').hidden = false; $('f-result').hidden = true; $('f-submit').hidden = false;
+    const me = store.get(PLAYER_KEY, null);
+    if (me) { if (!$('f-name').value) $('f-name').value = me.name || ''; if (!$('f-email').value) $('f-email').value = me.email || ''; }
+  }
+}
+const nf = n => Number(n).toLocaleString('de-DE');
+const fmtDate = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
+/** Shows place and list after an entry: {rank, total, score, date, best, improved, top: [{rank, name, score, date}]}. */
+function showResult(r, name, local) {
+  $('f-fields').hidden = true; $('f-submit').hidden = true; $('f-result').hidden = false;
+  $('r-title').textContent = fmt(TX.formRank, { rank: r.rank, total: nf(r.total) });
+  $('r-sub').textContent = (r.improved ? fmt(TX.formNewBest, { best: nf(r.best) }) : fmt(TX.formBestKept, { best: nf(r.best) }))
+    + (local ? ' ' + TX.formLocalNote : '');
+  const list = $('r-list'); list.textContent = '';
+  const row = (e, me) => {
+    const li = document.createElement('li');
+    li.className = (me ? 'me ' : '') + (e.rank <= 3 ? 'top' + e.rank : '');
+    for (const [cls, t] of [['rk', e.rank + '.'], ['nm', e.name], ['dt', fmtDate(e.date)], ['sc', nf(e.score)]]) {
+      const sp = document.createElement('span'); sp.className = cls; sp.textContent = t; li.appendChild(sp);
+    }
+    list.appendChild(li);
+  };
+  for (const e of r.top) row(e, e.rank === r.rank);
+  if (r.rank > r.top.length) {
+    if (r.rank > r.top.length + 1) { const g = document.createElement('li'); g.className = 'gap'; g.textContent = '…'; list.appendChild(g); }
+    row({ rank: r.rank, name, score: r.score, date: r.date }, true);
+  }
+  const link = $('r-link');
+  link.hidden = !C.highscore.listUrl; if (C.highscore.listUrl) { link.href = C.highscore.listUrl; link.textContent = TX.formFullList; }
+  const me = list.querySelector('.me'); if (me) me.scrollIntoView({ block: 'nearest' });
+}
+/** Without a server: the same list from the games saved on this device (every game an entry). */
+function localResult(entry) {
+  const all = store.get(LOCAL_KEY, []).slice().sort((a, b) => b.score - a.score || (a.time < b.time ? -1 : 1));
+  const top = all.slice(0, 10).map((e, i) => ({ rank: i + 1, name: e.name, score: e.score, date: e.time }));
+  const same = e => e.time === entry.time && e.email === entry.email, k = entry.email.toLowerCase();
+  const prev = all.filter(e => e.email.toLowerCase() === k && !same(e));
+  const prevBest = prev.length ? Math.max(...prev.map(e => e.score)) : -1;
+  const rank = all.findIndex(same) + 1;
+  return { rank, total: all.length, score: entry.score, date: entry.time, best: Math.max(prevBest, entry.score), improved: entry.score > prevBest, top };
 }
 $('card').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1238,14 +1304,23 @@ $('card').addEventListener('submit', async e => {
   }
   const entry = { name, email, score: state.score, goals: state.goals, bestStreak: state.bestStreak, consent: true,
     game: C.highscore.gameId, time: new Date().toISOString() };
-  const keepLocal = () => { const list = store.get(LOCAL_KEY, []); list.push(entry); store.set(LOCAL_KEY, list.slice(-50)); };
+  const keepLocal = () => { // the 100 best games on this device, and always this one
+    const list = store.get(LOCAL_KEY, []).concat(entry).sort((a, b) => b.score - a.score);
+    const keep = list.slice(0, 100); if (!keep.includes(entry)) keep.push(entry);
+    store.set(LOCAL_KEY, keep);
+  };
   $('f-submit').disabled = true;
-  if (!C.highscore.endpoint) { keepLocal(); sent = true; $('f-msg').className = 'msg'; $('f-msg').textContent = TX.formLocal; return; }
+  store.set(PLAYER_KEY, { name, email });
+  if (!C.highscore.endpoint) { keepLocal(); sent = true; $('f-msg').textContent = ''; showResult(localResult(entry), name, true); return; }
   $('f-msg').textContent = TX.formSending; $('f-msg').className = 'msg';
   try {
     const r = await fetch(C.highscore.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    sent = true; $('f-msg').textContent = TX.formSent;
+    const data = await r.json().catch(() => null);
+    if (r.status === 422 || r.status === 429) { // the server refused it: show its reason, the player may correct it
+      $('f-msg').textContent = (data && data.error) || TX.formError; $('f-msg').className = 'msg err'; $('f-submit').disabled = false; return;
+    }
+    if (!r.ok || !data || !data.ok) throw new Error('HTTP ' + r.status);
+    sent = true; $('f-msg').textContent = ''; showResult(data, name, false);
   } catch (err) {
     keepLocal(); $('f-msg').textContent = TX.formError; $('f-msg').className = 'msg err'; $('f-submit').disabled = false;
   }

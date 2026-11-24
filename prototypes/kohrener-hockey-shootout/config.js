@@ -228,6 +228,11 @@ window.CONTENT = {
     formAgain: 'Nochmal spielen',
     formSending: 'Wird gesendet …',
     formSent: 'Eingetragen! Viel Glück in der Rangliste.',
+    formRank: 'Platz {rank} von {total}',
+    formNewBest: 'Neuer persönlicher Bestwert: {best} Punkte!',
+    formBestKept: 'Dein Bestwert bleibt {best} Punkte.',
+    formLocalNote: '(Nur auf diesem Gerät – es ist noch keine Highscore-Adresse eingetragen.)',
+    formFullList: 'Ganze Bestenliste ansehen',
     formLocal: 'Gespeichert – nur auf diesem Gerät, es ist noch keine Highscore-Adresse eingetragen.',
     formError: 'Senden hat nicht geklappt. Dein Eintrag ist auf diesem Gerät gespeichert.',
     formInvalid: 'Bitte Name, gültige E-Mail und Einwilligung angeben.',
@@ -236,7 +241,10 @@ window.CONTENT = {
   highscore: {
     // Adresse der externen Highscore-Seite. Leer = nur lokal speichern.
     // Gesendet wird per POST als JSON: {name, email, score, goals, bestStreak, consent, game, time}
-    endpoint: '',
+    // Mit dem PHP-Ordner highscore/ auf dem Webspace: endpoint: 'highscore/api.php', listUrl: 'highscore/'
+    // Einrichten, Export, Datenschutz: highscore/LIESMICH.md
+    endpoint: 'https://www.zielgruppe-kreativ.com/xmas/api.php',
+    listUrl: 'https://www.zielgruppe-kreativ.com/xmas/',    // Link „Ganze Bestenliste“ unter der Liste im Spiel, leer = kein Link
     privacyUrl: '', // Link für "Datenschutzhinweise"
     gameId: 'kohrener-hockey-shootout',
   },

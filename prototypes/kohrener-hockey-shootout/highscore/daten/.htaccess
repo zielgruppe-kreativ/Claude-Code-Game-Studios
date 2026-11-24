@@ -1,0 +1,3 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+# Datenbank: kein Zugriff von außen
+Require all denied

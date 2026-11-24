@@ -1,0 +1,6 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+# Einstellungen, Logik und Tests sind nicht von außen abrufbar (Apache 2.4; bei nginx siehe LIESMICH.md)
+<FilesMatch "^(config|config\.local|lib)\.php$|\.(md|sqlite|sqlite-wal|sqlite-shm)$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 403 /(daten|test)/

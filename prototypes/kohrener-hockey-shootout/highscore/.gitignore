@@ -1,0 +1,5 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+# Die Datenbank mit Namen und E-Mails gehört nie ins Repository
+daten/*.sqlite*
+# geheime Werte (Admin-Schlüssel)
+config.local.php
