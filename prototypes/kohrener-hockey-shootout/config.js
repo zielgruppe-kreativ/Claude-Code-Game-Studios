@@ -16,6 +16,7 @@ window.CONFIG = {
   lives: { value: 9, min: 1, max: 20, step: 1 },              // Versuche (Pucks oben rechts): so viele Fehlversuche bis Spielende
 
   // --- Pucks und Schläge ---
+  puckSize: { value: 1.0, min: 0.5, max: 2.5, step: 0.05 },    // Faktor für die Puckgröße auf dem Eis, im Flug, im Netz (nur Optik)
   pucksPerPass: { value: 3, min: 1, max: 6, step: 1 },        // Pucks, die pro Pass hintereinander hereinrollen
   puckGap: { value: 0.55, min: 0.2, max: 2, step: 0.05 },     // s Abstand zwischen den Pucks eines Passes
   swingsPerPuck: { value: 3, min: 1, max: 10, step: 1 },      // Schläge pro Puck (pro Pass: × pucksPerPass)
