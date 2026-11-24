@@ -1,0 +1,70 @@
+{
+  "description": "Vollstaendige Spieler-PNGs mit Schlaeger; neutrale Dateiliste, kein unveraendert einsetzbares Spielkonfigurationsformat",
+  "canvas": {
+    "width": 1500,
+    "height": 1250,
+    "mode": "RGBA",
+    "transparent": true
+  },
+  "centerX": 520,
+  "footlineY": 1216,
+  "puckContact": {
+    "x": 1050,
+    "y": 1190,
+    "frames": [
+      1,
+      4
+    ]
+  },
+  "intendedProjectDirectory": "prototypes/kohrener-hockey-shootout/assets/figuren/spieler/kohrener-10-folge/",
+  "approachSequence": [
+    1,
+    2,
+    3
+  ],
+  "shotSequence": [
+    4,
+    5,
+    6,
+    1
+  ],
+  "frames": [
+    {
+      "index": 1,
+      "phase": "Grundstellung",
+      "file": "kohrener-10-folge/spieler-schlag-1-grundstellung.png",
+      "previewDurationMs": 750
+    },
+    {
+      "index": 2,
+      "phase": "Bereit",
+      "file": "kohrener-10-folge/spieler-schlag-2-bereit.png",
+      "previewDurationMs": 220
+    },
+    {
+      "index": 3,
+      "phase": "Ausholen",
+      "file": "kohrener-10-folge/spieler-schlag-3-ausholen.png",
+      "previewDurationMs": 300
+    },
+    {
+      "index": 4,
+      "phase": "Treffer",
+      "file": "kohrener-10-folge/spieler-schlag-4-treffer.png",
+      "previewDurationMs": 100
+    },
+    {
+      "index": 5,
+      "phase": "Durchschwung",
+      "file": "kohrener-10-folge/spieler-schlag-5-durchschwung.png",
+      "previewDurationMs": 220
+    },
+    {
+      "index": 6,
+      "phase": "Ausklingen",
+      "file": "kohrener-10-folge/spieler-schlag-6-ausklingen.png",
+      "previewDurationMs": 320
+    }
+  ],
+  "timingNote": "Vorschauzeiten; Klick, Puckbewegung und finale Laufzeiten steuert das Spiel."
+}

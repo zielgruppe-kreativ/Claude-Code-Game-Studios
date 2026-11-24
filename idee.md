@@ -1,0 +1,1 @@
+Hockey-Shootout wie lagged.com/hockey-shootout: Spieler (Kohrener-Trikot, Nr. 10) schießt auf einen Torwart vor Berliner Winterkulisse. Alle Grafiken, Logos und Texte sollen austauschbar sein.

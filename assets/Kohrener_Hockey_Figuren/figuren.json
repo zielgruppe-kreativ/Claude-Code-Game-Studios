@@ -1,0 +1,30 @@
+{
+  "coordinateSystem": "Pixelkoordinaten, Ursprung oben links auf der vollen PNG-Leinwand",
+  "deliveryMode": "A - Einzelteile",
+  "player": {
+    "canvas": { "width": 1500, "height": 1250 },
+    "centerX": 520,
+    "helmetTopY": 94,
+    "footlineY": 1216,
+    "layerOrderBackToFront": ["assets/spieler-schlaeger.png", "assets/spieler-koerper.png"],
+    "stickPivot": { "x": 424, "y": 589 },
+    "stickPivotNormalized": { "x": 0.2826666667, "y": 0.4712 },
+    "puckContact": { "x": 1050, "y": 1190 },
+    "bodyVisibleBounds": { "left": 190, "top": 94, "rightExclusive": 851, "bottomExclusive": 1216 }
+  },
+  "goalkeeper": {
+    "canvas": { "width": 1200, "height": 1250 },
+    "centerX": 600,
+    "helmetTopY": 236,
+    "footlineY": 1216,
+    "directions": "aus Sicht des Schuetzen",
+    "layerOrderBackToFront": ["assets/torwart-koerper.png", "assets/torwart-blocker.png", "assets/torwart-fanghand.png"],
+    "blockerSide": "links",
+    "blockerPivot": { "x": 430, "y": 485 },
+    "blockerPivotNormalized": { "x": 0.3583333333, "y": 0.388 },
+    "catchSide": "rechts",
+    "catchPivot": { "x": 775, "y": 485 },
+    "catchPivotNormalized": { "x": 0.6458333333, "y": 0.388 },
+    "bodyVisibleBounds": { "left": 305, "top": 236, "rightExclusive": 895, "bottomExclusive": 1216 }
+  }
+}
