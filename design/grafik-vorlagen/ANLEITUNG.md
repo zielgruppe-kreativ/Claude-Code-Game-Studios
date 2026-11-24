@@ -60,8 +60,11 @@ Jede Pose ist ein komplettes Bild auf derselben Leinwand. Gut, wenn ein Illustra
 die Bild-KI stehen in [`schlag/ANLEITUNG-SCHLAG.md`](schlag/ANLEITUNG-SCHLAG.md): Grundstellung, Bereit,
 Ausholen, Treffer, Durchschwung, Ausklingen. In Grundstellung und Treffer liegt die Schaufel auf dem
 grünen Kreuz. Auch hier von hinten: Hände und der größte Teil des Schafts sind vom Körper verdeckt.
+Für die Nr. 10 ist die Bildfolge fertig und eingebaut (`assets/figuren/spieler/kohrener-10-folge/`),
+ihre Bilder liegen als Referenz für weitere Spieler in `schlag/referenz/`.
 
-**Torwart (9, optional 10):** `torwart-grundstellung`, `-schritt-links`, `-schritt-rechts`,
+**Torwart (9, optional 10):** Vorlagen je Pose, Referenzbilder und fertige Prompts für die Bild-KI
+stehen in [`torwart/ANLEITUNG-TORWART.md`](torwart/ANLEITUNG-TORWART.md): `torwart-grundstellung`, `-schritt-links`, `-schritt-rechts`,
 `-fanghand-oben`, `-fanghand-mitte`, `-blocker-oben`, `-blocker-mitte`, `-schoner-links`,
 `-schoner-rechts` (optional `-gefangen`). „Links/rechts“ immer aus Sicht des Schützen. Über dem
 Kopf ist auf der Leinwand Platz für die hohen Paraden.
