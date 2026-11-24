@@ -1,0 +1,50 @@
+{
+  "mobile-hoch": {
+    "imageW": 1080,
+    "imageH": 2337,
+    "goal": {
+      "left": 63,
+      "right": 1009,
+      "top": 349,
+      "bottom": 1036,
+      "post": 37
+    },
+    "iceTop": 986
+  },
+  "mobile-quer": {
+    "imageW": 2337,
+    "imageH": 1080,
+    "goal": {
+      "left": 815,
+      "right": 1516,
+      "top": 259,
+      "bottom": 768,
+      "post": 28
+    },
+    "iceTop": 732
+  },
+  "tablet-hoch": {
+    "imageW": 1536,
+    "imageH": 2048,
+    "goal": {
+      "left": 260,
+      "right": 1268,
+      "top": 372,
+      "bottom": 1105,
+      "post": 40
+    },
+    "iceTop": 1052
+  },
+  "tablet-quer": {
+    "imageW": 2048,
+    "imageH": 1536,
+    "goal": {
+      "left": 643,
+      "right": 1399,
+      "top": 279,
+      "bottom": 828,
+      "post": 30
+    },
+    "iceTop": 789
+  }
+}

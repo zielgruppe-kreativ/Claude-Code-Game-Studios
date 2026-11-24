@@ -11,6 +11,14 @@
 window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
+  buttonSize: { value: 40, min: 32, max: 64, step: 2 },       // px auf dem Bildschirm: Pause- und Ton-Knopf mindestens so groß (Fingergröße)
+
+  // --- Vibration (Handy/Tablet mit Touch; iPhones unterstützen sie nicht) ---
+  vibration: { value: 1, min: 0, max: 1, step: 1 },           // 1 = an, 0 = aus
+  vibeShot: { value: 12, min: 0, max: 100, step: 1 },          // ms beim Schuss
+  vibePerfect: { value: 25, min: 0, max: 150, step: 1 },       // ms beim perfekt getimten Schuss
+  vibeGoal: { value: 70, min: 0, max: 300, step: 5 },          // ms, zweimal kurz beim Tor; doppelt lang bei Spielende
+  vibeMiss: { value: 30, min: 0, max: 200, step: 5 },          // ms bei Parade, Pfosten, Daneben, verpasstem Puck
 
   // --- Versuche ---
   lives: { value: 5, min: 1, max: 20, step: 1 },              // Versuche (Pucks oben rechts): so viele Fehlversuche bis Spielende
@@ -126,9 +134,34 @@ window.CONTENT = {
     anchorY: 0, // 0 = Bild oben bündig, 1 = unten bündig
     drawGoal: true, // Tor mit Netz über das Bild zeichnen
   },
+  // Eigene Kulisse je Gerät. Das Spiel wählt: Gerät (mobile = kurze Bildschirmseite unter 600 px,
+  // tablet = größer mit Touch, desktop = sonst) + Ausrichtung (hoch/quer). Zum Testen: ?geraet=mobile|tablet|desktop
+  // Bild leer = diese Variante nimmt die Standard-Kulisse oben. Vorlagen, Maße und Prompts:
+  // design/grafik-vorlagen/kulisse/ANLEITUNG-KULISSE.md
+  // Ein einziges Komplettbild geht auch: nur background setzen, boards und goal leer lassen.
+  // background: Bildgröße und Torposition in DIESEM Bild (überschreibt die Werte oben).
+  scenes: {
+    'mobile-hoch': {
+      images: { background: '', boards: '', goal: '' },
+      background: { imageW: 1080, imageH: 2337, goal: { left: 63, right: 1009, top: 349, bottom: 1036, post: 37 }, iceTop: 986 },
+    },
+    'mobile-quer': {
+      images: { background: '', boards: '', goal: '' },
+      background: { imageW: 2337, imageH: 1080, goal: { left: 815, right: 1516, top: 259, bottom: 768, post: 28 }, iceTop: 732 },
+    },
+    'tablet-hoch': {
+      images: { background: '', boards: '', goal: '' },
+      background: { imageW: 1536, imageH: 2048, goal: { left: 260, right: 1268, top: 372, bottom: 1105, post: 40 }, iceTop: 1052 },
+    },
+    'tablet-quer': {
+      images: { background: '', boards: '', goal: '' },
+      background: { imageW: 2048, imageH: 1536, goal: { left: 643, right: 1399, top: 279, bottom: 828, post: 30 }, iceTop: 789 },
+    },
+  },
   colors: {
     navy: '#1d3f8f', sky: '#2fb4e9', green: '#7dc242', red: '#d7262e',
     white: '#ffffff', text: '#ffffff', shadow: 'rgba(8,20,55,0.75)',
+    browser: '#0b1a3f', // Farbe der Browserleiste am Handy und der Seite hinter dem Spiel
   },
   player: { number: '10', jerseyText: 'Kohrener' },
   goalie: { number: '01' },

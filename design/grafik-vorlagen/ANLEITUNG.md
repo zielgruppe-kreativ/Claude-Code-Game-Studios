@@ -68,6 +68,10 @@ Kopf ist auf der Leinwand Platz für die hohen Paraden.
 
 ## Hintergrund – drei Ebenen
 
+> Eigene Kulissen für **Handy und Tablet** (hoch und quer): Vorlagen, Maße und Prompts in
+> [`kulisse/ANLEITUNG-KULISSE.md`](kulisse/ANLEITUNG-KULISSE.md). Dieser Abschnitt beschreibt die
+> Standard-Kulisse für den Rechner.
+
 Die Kulisse besteht aus drei übereinanderliegenden Bildern, damit jede Ebene einzeln bewegt oder
 animiert werden kann (z. B. Wolken, Laufschrift auf der Bande, bebendes Tor). Alle drei haben
 **dieselbe Größe** (1606 × 979 px oder größer im gleichen Seitenverhältnis) und liegen
