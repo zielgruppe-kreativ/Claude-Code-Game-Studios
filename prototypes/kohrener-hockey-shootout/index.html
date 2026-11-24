@@ -297,7 +297,10 @@ function startAudio() {
   if (!audio) {
     const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
     const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
-    out.connect(ac.destination); audio = { ac, out };
+    out.connect(ac.destination);
+    const music = ac.createGain(); music.gain.value = tune.musicVolume; music.connect(out);
+    audio = { ac, out, music };
+    startMusic();
   }
   if (audio.ac.state === 'suspended') audio.ac.resume();
 }
@@ -306,8 +309,17 @@ function buzz(ms) {
   if (!tune.vibration || !touchUI() || !navigator.vibrate) return;
   try { navigator.vibrate(ms); } catch (_) {}
 }
-function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+function setMuted(m) {
+  muted = m;
+  if (audio) { audio.out.gain.value = m ? 0 : tune.volume; audio.music.gain.value = tune.musicVolume; }
+  if (MUSIC_EL) MUSIC_EL.volume = m ? 0 : clamp(tune.volume * tune.musicVolume, 0, 1);
+}
 addEventListener('tune', () => setMuted(muted));
+document.addEventListener('visibilitychange', () => { // no sound while the tab is hidden
+  if (!audio) return;
+  if (document.hidden) { audio.ac.suspend(); if (MUSIC_EL) MUSIC_EL.pause(); }
+  else { audio.ac.resume(); if (MUSIC_EL && tune.musicVolume > 0) MUSIC_EL.play().catch(() => {}); }
+});
 function tone(freq, dur, type = 'square', vol = 0.3, slide = 0) {
   if (!audio || muted) return;
   const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
@@ -331,7 +343,7 @@ function noise(dur, vol = 0.3, freq = 2000, q = 0.8, type = 'bandpass') {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   src.connect(f).connect(g).connect(audio.out); src.start(t); src.stop(t + dur);
 }
-const SFX = {
+const GEN = { // the generated sounds; config.js CONTENT.sounds can replace each one with a file
   slap() { noise(0.12, 0.6, 2600, 0.6); tone(140, 0.12, 'triangle', 0.4, 0.5); },
   perfect() { noise(0.16, 0.7, 3200, 0.5); tone(900, 0.25, 'sine', 0.18, 2.2); },
   whiff() { noise(0.22, 0.25, 900, 1.5); },
@@ -343,6 +355,59 @@ const SFX = {
   over() { tone(392, 0.25, 'triangle', 0.25); tone(330, 0.3, 'triangle', 0.15); tone(262, 0.6, 'triangle', 0.2); },
   click() { tone(660, 0.06, 'square', 0.12); },
 };
+// Sound files from config.js (CONTENT.sounds): a path plays that file, '' plays the generated sound.
+// A file that fails to load falls back to the generated sound.
+const SND_FILES = {};
+for (const [k, src] of Object.entries(C.sounds || {})) {
+  if (!src || k === 'music') continue;
+  const el = new Audio(); el.preload = 'auto'; el.onerror = () => { el.failed = true; }; el.src = src; SND_FILES[k] = el;
+}
+const SFX = {};
+for (const k of Object.keys(GEN)) SFX[k] = () => {
+  const el = SND_FILES[k];
+  if (el && !el.failed) {
+    if (!audio || muted) return;
+    const c = el.cloneNode(); c.volume = clamp(tune.volume, 0, 1); c.play().catch(() => {});
+  } else GEN[k]();
+};
+
+// Music: a file from CONTENT.sounds.music loops; without one a generated arena-organ loop plays.
+// Volume: tune.musicVolume (0 = no music).
+const MUSIC_SRC = (C.sounds && C.sounds.music) || '';
+let MUSIC_EL = null, musicTimer = null;
+function startMusic() {
+  if (MUSIC_SRC) {
+    MUSIC_EL = new Audio(MUSIC_SRC); MUSIC_EL.loop = true; setMuted(muted);
+    MUSIC_EL.onerror = () => { MUSIC_EL = null; startGenMusic(); };
+    MUSIC_EL.play().catch(() => {});
+  } else startGenMusic();
+}
+// four bars, C – G – Am – F; one bar = 16 steps of an eighth of a second
+const CHORDS = [[261.6, 329.6, 392.0], [246.9, 293.7, 392.0], [220.0, 261.6, 329.6], [220.0, 261.6, 349.2]];
+const BASS = [130.8, 98.0, 110.0, 87.3];
+const RIFF = [0, 2, 1, 2, 0, 2, 1, 2, 0, 1, 2, 1, 0, 2, 1, 2]; // chord tone per step, organ arpeggio
+function mnote(freq, t, dur, type, vol) {
+  const o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.music); o.start(t); o.stop(t + dur + 0.02);
+}
+function startGenMusic() {
+  if (musicTimer) return;
+  const step = 0.125; let next = audio.ac.currentTime + 0.1, n = 0;
+  musicTimer = setInterval(() => { // schedules a little ahead, so timer hiccups do not stutter
+    if (!audio || audio.ac.state !== 'running') { next = audio ? audio.ac.currentTime + 0.1 : next; return; }
+    if (tune.musicVolume <= 0) { next = audio.ac.currentTime + 0.1; return; }
+    while (next < audio.ac.currentTime + 0.3) {
+      const bar = Math.floor(n / 16) % 4, i = n % 16, ch = CHORDS[bar];
+      if (i % 2 === 0) mnote(ch[RIFF[i]] * 2, next, 0.22, 'triangle', 0.05);
+      if (i === 0 || i === 6 || i === 10) mnote(BASS[bar], next, 0.4, 'sine', 0.16);
+      if (i === 0) for (const f of ch) mnote(f, next, 1.9, 'sine', 0.025);
+      next += step; n++;
+    }
+  }, 60);
+}
 
 // ---- Local best and local highscore entries ------------------------------------------------
 const store = {
@@ -390,6 +455,8 @@ const warnNow = () => Math.max(tune.passWarnMin, tune.passWarn - 0.04 * state.go
 const followNow = () => Math.min(tune.goalieFollowSpeed + tune.goalieFollowPerGoal * state.goals, tune.goalieFollowMax);
 const diveNow = () => Math.min(tune.goalieDiveSpeed + tune.goalieDivePerGoal * state.goals, tune.goalieDiveMax);
 // how wide the goalie covers at height v (0 crossbar .. 1 ice), in goal widths, from his centre
+/** Closest the goalie centre comes to a post (u), so pads, blocker and glove stay inside the frame. */
+const goalieMinU = () => tune.goalieEdge;
 function cover(v) {
   if (v < 0.08) return 0;
   if (v < 0.26) return tune.coverHead;
@@ -598,18 +665,18 @@ function updatePlay(dt) {
   if (st.flights.length) {
     const s = st.flights[0];
     const dv = diveNow() * (s.perfect ? tune.perfectDiveFactor : 1) * dt;
-    g.u += clamp(s.u - g.u, -dv, dv);
+    g.u = clamp(g.u + clamp(s.u - g.u, -dv, dv), goalieMinU(), 1 - goalieMinU()); // dives, but stays between the posts
     g.reach = { u: s.u, v: s.v, k: s.k }; g.catch = false;
   } else if (st.phase !== 'result') {
     let target, speed;
-    if (st.shots >= tune.goalieFollowFrom) { target = clamp(st.aim.u, 0.18, 0.82); speed = followNow(); }
+    if (st.shots >= tune.goalieFollowFrom) { target = clamp(st.aim.u, goalieMinU(), 1 - goalieMinU()); speed = followNow(); }
     else {
       g.swayT -= dt;
       if (g.swayT <= 0) { g.swayTo = 0.38 + rng() * 0.24; g.swayT = 1 + rng() * 0.8; }
       target = g.swayTo; speed = tune.goalieSwaySpeed;
     }
     const d = clamp(target - g.u, -speed * dt, speed * dt);
-    g.u += d; g.lean = lerp(g.lean, clamp(d / dt / 1.5, -1, 1), 0.15);
+    g.u = clamp(g.u + d, goalieMinU(), 1 - goalieMinU()); g.lean = lerp(g.lean, clamp(d / dt / 1.5, -1, 1), 0.15);
     if (g.reach && g.reach.k >= 1) { g.reach.hold = (g.reach.hold || 0) + dt; if (g.reach.hold > 0.5) { g.reach = null; g.catch = false; } }
   }
   // the pass is over when every puck has been shot or has rolled away

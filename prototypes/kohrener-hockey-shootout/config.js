@@ -11,6 +11,7 @@
 window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
+  musicVolume: { value: 0.4, min: 0, max: 1, step: 0.05 },    // Musik im Verhältnis zu volume; 0 = keine Musik
   buttonSize: { value: 40, min: 32, max: 64, step: 2 },       // px auf dem Bildschirm: Pause- und Ton-Knopf mindestens so groß (Fingergröße)
 
   // --- Vibration (Handy/Tablet mit Touch; iPhones unterstützen sie nicht) ---
@@ -59,6 +60,7 @@ window.CONFIG = {
   goalieDiveSpeed: { value: 0.45, min: 0, max: 3, step: 0.05 },      // u/s, Hechtsprung nach dem Schuss
   goalieDivePerGoal: { value: 0.05, min: 0, max: 0.3, step: 0.01 },
   goalieDiveMax: { value: 1.3, min: 0.1, max: 4, step: 0.05 },
+  goalieEdge: { value: 0.27, min: 0.1, max: 0.45, step: 0.01 },    // u: so nah kommt die Torwart-Mitte an einen Pfosten (Figur bleibt im Tor)
   perfectDiveFactor: { value: 0.5, min: 0, max: 1, step: 0.05 },     // perfekter Schuss: Torwart langsamer
   diveReach: { value: 0.05, min: 0, max: 0.2, step: 0.01 },          // u, Arm-/Beinstrecken
   coverHead: { value: 0.065, min: 0, max: 0.2, step: 0.005 },        // u halbe Breite Kopf
@@ -123,6 +125,21 @@ window.CONTENT = {
     boards: 'assets/bande.png',
     goal: 'assets/tor.png',
     logo: 'assets/logo.png',
+  },
+  // Sounds: Pfad zu einer Datei (mp3, ogg, wav; relativ zu index.html) = eigener Sound,
+  // leer = der im Spiel erzeugte Sound. Lautstärke: volume, Musik zusätzlich musicVolume (oben in CONFIG).
+  sounds: {
+    music: '',     // Hintergrundmusik in Schleife; leer = erzeugte Orgel-Schleife
+    slap: '',      // Schuss
+    perfect: '',   // perfekt getimter Schuss
+    whiff: '',     // Luftschlag
+    pass: '',      // Puck rollt herein
+    goal: '',      // Tor
+    save: '',      // Parade
+    post: '',      // Pfosten oder Latte
+    wide: '',      // daneben
+    over: '',      // Spielende
+    click: '',     // Knopf
   },
   // Wo das Tor im Hintergrundbild liegt (Pixel im Originalbild, Innenkante der Pfosten).
   // Bei einem anderen Hintergrund diese Werte anpassen.
