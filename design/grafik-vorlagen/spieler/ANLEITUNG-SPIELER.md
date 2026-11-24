@@ -1,4 +1,11 @@
-# Schlag des Spielers als Bildfolge – Vorlagen und Prompts
+# Spieler – Vorlagen, Referenzen und Prompts
+
+Der Spieler kann auf zwei Arten geliefert werden (siehe [`../ANLEITUNG.md`](../ANLEITUNG.md)):
+als **Einzelteile** (Körper + Schläger, Vorlage `vorlage-spieler-teile.png`) oder als **Bildfolge**
+von 6 ganzen Posen. Die Bildfolge sieht natürlicher aus und ist der empfohlene Weg; sie beschreibt
+der Rest dieser Anleitung.
+
+## Schlag als Bildfolge
 
 Der Schuss wird im Spiel als **Folge von 6 Einzelbildern** abgespielt: Schultern, Arme und Beine
 bewegen sich mit, nicht nur der Schläger. Für die Kohrener Nr. 10 ist die Folge fertig und eingebaut
@@ -12,10 +19,11 @@ oder als überarbeitete Fassung der Nr. 10.
 
 | Datei | Wofür |
 |---|---|
+| `vorlage-spieler-teile.png` | Vorlage für die Einzelteile (Körper grau, Schläger orange, Drehpunkt, Puckkontakt) |
 | `uebersicht-schlag.png` | alle 6 Phasen auf einen Blick, mit Fußlinie, Körpermitte und Puckkontakt |
 | `vorlage-schlag-N-….png` | beschriftete Vorlage je Phase: die fertige Pose der Nr. 10 blassgrau, dazu Leinwand, Fußlinie, Körpermitte, Helm-Oberkante und Puckkontakt. Als unterste Ebene ins Grafikprogramm legen, vor dem Export ausblenden |
 | `referenz/schlag-N-….png` | **die fertigen Bilder der Nr. 10** (gleiche Dateien wie in `kohrener-10-folge/`), freigestellt, 1500 × 1250. Sie zeigen Pose, Lage auf der Leinwand und wie weit sich der Körper bewegt, und dienen als Eingabebild für die Bild-KI |
-| `erzeuge_vorlagen.py` | erzeugt Übersicht, Vorlagen und Referenzbilder neu aus `kohrener-10-folge/` (`python -I design/grafik-vorlagen/schlag/erzeuge_vorlagen.py`). Nach dem Austausch eines Bildes dort einfach erneut ausführen |
+| `erzeuge_vorlagen.py` | erzeugt Übersicht, Vorlagen und Referenzbilder neu aus `kohrener-10-folge/` (`python -I design/grafik-vorlagen/spieler/erzeuge_vorlagen.py`). Nach dem Austausch eines Bildes dort einfach erneut ausführen |
 
 ## So sieht die fertige Folge der Nr. 10 aus
 

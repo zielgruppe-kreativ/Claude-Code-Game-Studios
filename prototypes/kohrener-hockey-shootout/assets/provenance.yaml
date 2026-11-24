@@ -89,37 +89,37 @@
   ships: true
 - path: assets/figuren/spieler/kohrener-10-folge/spieler-schlag-1-grundstellung.png
   origin: you
-  tool: "image generation from the schlag templates and prompts (design/grafik-vorlagen/schlag), see PROMPTS.md in the delivery"
+  tool: "image generation from the schlag templates and prompts (design/grafik-vorlagen/spieler, formerly schlag), see PROMPTS.md in the delivery"
   source: {vendor: "the person", product: "Kohrener_Spieler_Schlagfolge", url: "assets/Kohrener_Spieler_Schlagfolge (project root)"}
   date: 2026-11-23
   ships: true
 - path: assets/figuren/spieler/kohrener-10-folge/spieler-schlag-2-bereit.png
   origin: you
-  tool: "image generation from the schlag templates and prompts (design/grafik-vorlagen/schlag), see PROMPTS.md in the delivery"
+  tool: "image generation from the schlag templates and prompts (design/grafik-vorlagen/spieler, formerly schlag), see PROMPTS.md in the delivery"
   source: {vendor: "the person", product: "Kohrener_Spieler_Schlagfolge", url: "assets/Kohrener_Spieler_Schlagfolge (project root)"}
   date: 2026-11-23
   ships: true
 - path: assets/figuren/spieler/kohrener-10-folge/spieler-schlag-3-ausholen.png
   origin: you
-  tool: "image generation from the schlag templates and prompts (design/grafik-vorlagen/schlag), see PROMPTS.md in the delivery"
+  tool: "image generation from the schlag templates and prompts (design/grafik-vorlagen/spieler, formerly schlag), see PROMPTS.md in the delivery"
   source: {vendor: "the person", product: "Kohrener_Spieler_Schlagfolge", url: "assets/Kohrener_Spieler_Schlagfolge (project root)"}
   date: 2026-11-23
   ships: true
 - path: assets/figuren/spieler/kohrener-10-folge/spieler-schlag-4-treffer.png
   origin: you
-  tool: "image generation from the schlag templates and prompts (design/grafik-vorlagen/schlag), see PROMPTS.md in the delivery"
+  tool: "image generation from the schlag templates and prompts (design/grafik-vorlagen/spieler, formerly schlag), see PROMPTS.md in the delivery"
   source: {vendor: "the person", product: "Kohrener_Spieler_Schlagfolge", url: "assets/Kohrener_Spieler_Schlagfolge (project root)"}
   date: 2026-11-23
   ships: true
 - path: assets/figuren/spieler/kohrener-10-folge/spieler-schlag-5-durchschwung.png
   origin: you
-  tool: "image generation from the schlag templates and prompts (design/grafik-vorlagen/schlag), see PROMPTS.md in the delivery"
+  tool: "image generation from the schlag templates and prompts (design/grafik-vorlagen/spieler, formerly schlag), see PROMPTS.md in the delivery"
   source: {vendor: "the person", product: "Kohrener_Spieler_Schlagfolge", url: "assets/Kohrener_Spieler_Schlagfolge (project root)"}
   date: 2026-11-23
   ships: true
 - path: assets/figuren/spieler/kohrener-10-folge/spieler-schlag-6-ausklingen.png
   origin: you
-  tool: "image generation from the schlag templates and prompts (design/grafik-vorlagen/schlag), see PROMPTS.md in the delivery"
+  tool: "image generation from the schlag templates and prompts (design/grafik-vorlagen/spieler, formerly schlag), see PROMPTS.md in the delivery"
   source: {vendor: "the person", product: "Kohrener_Spieler_Schlagfolge", url: "assets/Kohrener_Spieler_Schlagfolge (project root)"}
   date: 2026-11-23
   ships: true

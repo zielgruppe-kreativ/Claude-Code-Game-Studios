@@ -1,11 +1,11 @@
 """Erzeugt die Vorlagen für die Schlag-Bildfolge des Spielers (6 Posen).
 
 Aufruf aus dem Projektordner:
-    python -I design/grafik-vorlagen/schlag/erzeuge_vorlagen.py
+    python -I design/grafik-vorlagen/spieler/erzeuge_vorlagen.py
 
 Liest die fertige Bildfolge der Variante kohrener-10-folge und schreibt nach
-design/grafik-vorlagen/schlag/:
-  vorlage-schlag-N-<name>.png   beschriftete Vorlage je Pose (wie vorlage-spieler.png)
+design/grafik-vorlagen/spieler/:
+  vorlage-schlag-N-<name>.png   beschriftete Vorlage je Pose (wie vorlage-spieler-teile.png)
   referenz/schlag-N-<name>.png  Kopie des fertigen Bildes, 1500 x 1250, als Eingabebild für die Bild-KI
   uebersicht-schlag.png         alle Posen nebeneinander
 """

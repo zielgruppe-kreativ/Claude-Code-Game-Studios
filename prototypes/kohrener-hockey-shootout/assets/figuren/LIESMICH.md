@@ -62,4 +62,4 @@ Eine Variante mit `schlag: [...]` zeigt je nach Lage ein ganzes Bild: Bild 1 bis
 heranrollt (Grenzen: `frameReady1`, `frameReady2`), beim Schuss 4 (Treffer, Dauer `frameHitShare`),
 dann 5 und 6 und wieder 1. Die Zeiten kommen aus denselben Reglern wie bei der Teile-Variante
 (`strikeTime`, `followTime`, `recoverTime`). Vorlagen und Prompts für neue Bildfolgen:
-`design/grafik-vorlagen/schlag/ANLEITUNG-SCHLAG.md`.
+`design/grafik-vorlagen/spieler/ANLEITUNG-SPIELER.md`.

@@ -1,19 +1,26 @@
-# Eigene Kulisse für Handy und Tablet
+# Kulisse für Rechner, Handy und Tablet
 
-Am Rechner zeigt das Spiel die Kulisse im Breitformat. Auf Handy und Tablet kann jede Ausrichtung
-ein **eigenes Hintergrund- und Bandenbild** bekommen, passend zugeschnitten statt beschnitten.
+Am Rechner zeigt das Spiel die Kulisse im Breitformat (`hintergrund.jpg`, `bande.png`, `tor.png`).
+Auf Handy und Tablet kann jede Ausrichtung ein **eigenes Hintergrund- und Bandenbild** bekommen,
+passend zugeschnitten statt beschnitten.
 
 ## Welche Variante wann
 
 | Variante | Gerät | Bildgröße | Vorlage |
 |---|---|---|---|
+| `rechner` | Rechner (Standard-Kulisse, gilt auch überall, wo keine eigene Variante liegt) | 1606 × 979 | `vorlage-rechner.png` |
 | `mobile-hoch` | Handy hochkant (kurze Bildschirmseite unter 600 px) | 1080 × 2337 | `vorlage-mobile-hoch.png` |
 | `mobile-quer` | Handy quer | 2337 × 1080 | `vorlage-mobile-quer.png` |
 | `tablet-hoch` | Tablet hochkant (größer, mit Touch) | 1536 × 2048 | `vorlage-tablet-hoch.png` |
 | `tablet-quer` | Tablet quer | 2048 × 1536 | `vorlage-tablet-quer.png` |
 
-Fehlt das Bild einer Variante, nimmt das Spiel die heutige Kulisse. Man kann also mit einer
+Fehlt das Bild einer Variante, nimmt das Spiel die Rechner-Kulisse. Man kann also mit einer
 Variante anfangen, am besten mit `mobile-hoch`.
+
+Am Rechner heißen die Dateien wie heute (`hintergrund.jpg`, `bande.png`, `tor.png` für das Eis) und
+stehen in `config.js` unter `CONTENT.images`, die Maße unter `CONTENT.background`. Beim Rechner sind
+die schraffierten Ränder die Teile, die bei sehr breiten Fenstern (21:9) unten bzw. bei 16:10 seitlich
+wegfallen.
 
 Zum Ansehen am Rechner: `index.html?geraet=mobile` oder `?geraet=tablet`, dazu das Browserfenster
 hoch bzw. breit ziehen.
@@ -48,7 +55,53 @@ in der Größe der Variante, deckungsgleich:
 
 **Ein Komplettbild** geht auch: nur `hintergrund-<variante>.jpg` mit Himmel, Bande und Eis.
 
+## Die drei Ebenen einzeln
+
+Für jede Ebene gibt es je Variante eine eigene Vorlage und eine eigene Referenz, damit jede Ebene
+für sich gemalt, erzeugt oder getauscht werden kann.
+
+| Datei | Wofür |
+|---|---|
+| `vorlage-<variante>-hintergrund.png` | Ebene 3 farbig, Bande und Eis blass darüber. Linien und Tor wie in der Gesamtvorlage |
+| `vorlage-<variante>-bande.png` | Ebene 2 farbig; Karos = muss transparent bleiben, Himmel und Eis blass als Orientierung |
+| `vorlage-<variante>-eis.png` | Ebene 1 farbig; Karos = muss transparent bleiben, Himmel und Bande blass |
+| `referenz/ebenen/<variante>-hintergrund.png` | die heutige Ebene 3, zugeschnitten und skaliert wie auf dem Gerät, volle Fläche |
+| `referenz/ebenen/<variante>-bande.png` | die heutige Bande allein, mit Transparenz |
+| `referenz/ebenen/<variante>-eis.png` | das heutige Eis allein, mit Transparenz |
+
+`<variante>` ist auch `rechner`: Dort sind die Ebenen-Referenzen die heutigen Dateien in voller Größe.
+Über jeder Vorlage stehen Dateiname, Bildgröße und der Eintrag in `config.js`
+(`images.background`, `images.boards`, `images.goal`).
+
+**Was in jede Ebene gehört:**
+
+- **Hintergrund (hinten):** Himmel, Molkerei, Skyline, Bäume. Volle Fläche ohne Transparenz. Auch die
+  Bereiche unter Bande und Eis füllen: Sie sind verdeckt, aber bewegt sich eine Ebene davor (z. B. bei
+  einem Tor), werden sie kurz sichtbar. In der Referenz liegen dort noch Reste des alten Gesamtbilds,
+  das ist egal.
+- **Bande (Mitte):** nur die Bande zwischen grüner und blauer Linie, durchgehend über die ganze Breite,
+  auch hinter dem Tor. Durch das Netz sieht man sie. Darüber und darunter transparent.
+- **Eis (vorn):** nur die Eisfläche ab der blauen Linie, darüber transparent. Kein Tor, kein Netz, kein
+  Puck: Das Tor zeichnet das Spiel. Spiegelungen der Torpfosten und rote Linien auf dem Eis dürfen sein,
+  sie liegen in der Referenz schon richtig unter dem Tor.
+
+**Prüfen:** Die drei Bilder übereinandergelegt ergeben wieder die ganze Kulisse, ohne Lücke an der
+grünen und blauen Linie. Am besten die Bande ein paar Pixel über die blaue Linie nach unten ziehen,
+das Eis deckt den Übergang ab.
+
+**Bild-KI je Ebene:** Die Referenz der Ebene als Eingabebild nehmen, dazu die Gesamtreferenz
+`referenz/<variante>-heute.png`, damit Licht und Farben zusammenpassen. Für Bande und Eis
+ausdrücklich „transparenter Hintergrund, nur die Bande“ bzw. „nur die Eisfläche“ verlangen und danach
+prüfen, ob die Transparenz echt ist (keine weißen oder karierten Flächen). Oft ist es einfacher, ein
+Gesamtbild zu erzeugen und die Ebenen anhand der Linien der Vorlage auszuschneiden.
+
 ## Einbauen
+
+**Rechner:** die drei Dateien in `prototypes/kohrener-hockey-shootout/assets/` ersetzen
+(`hintergrund.jpg`, `bande.png`, `tor.png`). Bleiben Größe und Linien gleich, ist in `config.js`
+nichts zu ändern; sonst `CONTENT.background` (Bildgröße, `goal`, `iceTop`) anpassen.
+
+**Handy und Tablet:**
 
 1. Dateien nach `prototypes/kohrener-hockey-shootout/assets/` legen.
 2. In `config.js` unter `CONTENT.scenes` bei der Variante eintragen, zum Beispiel:
@@ -78,8 +131,8 @@ Am besten mit `referenz/<variante>-heute.png` als Eingabebild arbeiten: Bild-zu-
 > Lichtreflexen, ohne Spieler, ohne Tor, ohne Puck. Malerisch-realistischer Stil, weiches Abendlicht von
 > links, ruhige Flächen oben links und oben rechts.
 
-**Querformat (Handy, Tablet):** derselbe Text, aber „querformatig, breites Panorama“ statt „hochformatig“
-und „das untere Drittel“ statt „die untere Bildhälfte“.
+**Querformat (Rechner, Handy, Tablet):** derselbe Text, aber „querformatig, breites Panorama“ statt
+„hochformatig“ und „das untere Drittel“ statt „die untere Bildhälfte“.
 
 Für die Ebenen danach freistellen: Bande als eigene Ebene, Eis als eigene Ebene. Das Logo auf der
 Bande besser nachträglich als Originaldatei einsetzen (`assets/logo.png`) als von der KI malen lassen.
@@ -92,4 +145,5 @@ Bande besser nachträglich als Originaldatei einsetzen (`assets/logo.png`) als v
 python -I design/grafik-vorlagen/kulisse/erzeuge_vorlagen.py
 ```
 
-Das schreibt auch `werte.json` mit den passenden Zahlen für `config.js`.
+Das schreibt auch `werte.json` mit den passenden Zahlen für `config.js` (`CONTENT.scenes`, nur
+Handy und Tablet; die Rechner-Werte stehen in `CONTENT.background`).

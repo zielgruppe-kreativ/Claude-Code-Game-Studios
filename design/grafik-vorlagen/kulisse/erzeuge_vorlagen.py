@@ -1,4 +1,4 @@
-"""Erzeugt die Vorlagen für eigene Kulissen je Gerät (Handy/Tablet, hoch/quer).
+"""Erzeugt die Vorlagen für die Kulisse am Rechner und für eigene Kulissen je Gerät (Handy/Tablet, hoch/quer).
 
 Aufruf aus dem Projektordner:
     python -I design/grafik-vorlagen/kulisse/erzeuge_vorlagen.py
@@ -8,7 +8,13 @@ sie auf dem jeweiligen Gerät zeigt. Schreibt nach design/grafik-vorlagen/kuliss
   vorlage-<variante>.png          heutige Kulisse abgedunkelt + Markierungen (Tor, Eislinie, Bande,
                                   Spieler, Anzeigen, Randbereiche, die nicht jedes Gerät zeigt)
   referenz/<variante>-heute.png   heutige Kulisse ohne Markierungen, als Eingabebild für die Bild-KI
-  werte.json                      Bildgröße und Torposition je Variante (gehört nach config.js, CONTENT.scenes)
+  referenz/ebenen/<variante>-<ebene>.png
+                                  jede Ebene einzeln (hintergrund, bande, eis) in Größe und Ausschnitt
+                                  der Variante; bande und eis mit Transparenz. Dazu rechner-<ebene>.png
+                                  = die Ebenen der Standard-Kulisse unverändert
+  vorlage-<variante>-<ebene>.png  je Ebene: was hinein gehört (farbig), was transparent bleibt (Karos),
+                                  die anderen Ebenen blass als Orientierung, Linien wie in der Vorlage
+  werte.json                      Bildgröße und Torposition je Handy-/Tablet-Variante (gehört nach config.js, CONTENT.scenes)
 Die Rechnung entspricht fit() und layout() in index.html.
 """
 import json, os
@@ -20,10 +26,15 @@ GAME = os.path.join(ROOT, 'prototypes', 'kohrener-hockey-shootout')
 IMW, IMH = 1606, 979                                   # heutige Kulisse
 GOAL = dict(left=560, right=1042, top=178, bottom=528, post=19)
 ICE_TOP, BOARDS_TOP = 503, 304
+# Ebenen von hinten nach vorn: (Name in den Dateien, Datei der Standard-Kulisse, Name in config.js)
+EBENEN = [('hintergrund', 'hintergrund.jpg', 'background'), ('bande', 'bande.png', 'boards'), ('eis', 'tor.png', 'goal')]
+EBENEN_RECHNER = [(name, datei) for name, datei, _ in EBENEN]   # am Rechner heißen die Dateien wie heute
 
 # Variante: Referenz-Bildschirm (CSS-Pixel), Bildbreite der Vorlage, Bereich der logischen langen
 # Seite, den die Geräte dieser Klasse abdecken (daraus die Randbereiche).
 VARIANTEN = {
+    # Rechner: die Standard-Kulisse selbst (1606 x 979), Fenster von 16:10 bis 21:9
+    'rechner': dict(screen=(1606, 979), img_w=1606, spanne=(1152, 1700), name='Rechner'),
     'mobile-hoch': dict(screen=(390, 844), img_w=1080, spanne=(1280, 1700), name='Handy hochkant'),
     'mobile-quer': dict(screen=(844, 390), img_w=2337, spanne=(1280, 1700), name='Handy quer'),
     'tablet-hoch': dict(screen=(768, 1024), img_w=1536, spanne=(900, 1152), name='Tablet hochkant'),
@@ -48,18 +59,31 @@ def szene(W, H, iw, ih):
     s = max(W / iw, ref_h / ih)
     return s, (W - iw * s) / 2, 0.0
 
-def heute(W, H, f):
-    """Die heutige Kulisse so, wie das Spiel sie bei W x H zeigt, in f-facher Auflösung."""
+def ebene(W, H, f, datei, fuellen=None):
+    """Eine Ebene der heutigen Kulisse so, wie das Spiel sie bei W x H zeigt, in f-facher Auflösung."""
     s, ox, oy = szene(W, H, IMW, IMH)
-    out = Image.new('RGBA', (round(W * f), round(H * f)), (11, 26, 63, 255))
-    for name in ('hintergrund.jpg', 'bande.png', 'tor.png'):
-        im = Image.open(os.path.join(GAME, 'assets', name)).convert('RGBA')
-        out.alpha_composite(im.resize((round(IMW * s * f), round(IMH * s * f)), Image.LANCZOS), (round(ox * f), round(oy * f)))
-        if H > oy + IMH * s:                           # Eis nach unten verlängern wie drawLayer()
-            n = 150; y0 = oy + IMH * s - n * s
-            st = im.crop((0, IMH - n, IMW, IMH)).resize((round(IMW * s * f), round((H - y0) * f) + 1), Image.LANCZOS)
-            out.alpha_composite(st, (round(ox * f), round(y0 * f)))
+    out = Image.new('RGBA', (round(W * f), round(H * f)), fuellen or (0, 0, 0, 0))
+    im = Image.open(os.path.join(GAME, 'assets', datei)).convert('RGBA')
+    out.alpha_composite(im.resize((round(IMW * s * f), round(IMH * s * f)), Image.LANCZOS), (round(ox * f), round(oy * f)))
+    if H > oy + IMH * s:                               # Eis nach unten verlängern wie drawLayer()
+        n = 150; y0 = oy + IMH * s - n * s
+        st = im.crop((0, IMH - n, IMW, IMH)).resize((round(IMW * s * f), round((H - y0) * f) + 1), Image.LANCZOS)
+        out.alpha_composite(st, (round(ox * f), round(y0 * f)))
     return out.crop((0, 0, round(W * f), round(H * f)))
+
+def heute(W, H, f):
+    """Die heutige Kulisse (alle Ebenen übereinander) so, wie das Spiel sie bei W x H zeigt."""
+    out = ebene(W, H, f, EBENEN[0][1], (11, 26, 63, 255))
+    for _, datei, _ in EBENEN[1:]:
+        out.alpha_composite(ebene(W, H, f, datei))
+    return out
+
+def karos(size, s):
+    im = Image.new('RGBA', size, (255, 255, 255, 255)); d = ImageDraw.Draw(im)
+    for y in range(0, size[1], s):
+        for x in range(0, size[0], s):
+            if (x // s + y // s) % 2: d.rectangle([x, y, x + s - 1, y + s - 1], fill=(222, 227, 236, 255))
+    return im
 
 def sichtbar(W, H, iw, ih):
     """Sichtbarer Ausschnitt eines Bilds iw x ih (Bildpixel) bei Spielgröße W x H."""
@@ -69,8 +93,46 @@ def sichtbar(W, H, iw, ih):
 def text(d, xy, s, f, fill=(255, 255, 255), anchor='la'):
     d.text(xy, s, font=f, fill=fill, anchor=anchor, stroke_width=max(2, f.size // 10), stroke_fill=(8, 20, 55))
 
+HINWEIS = {
+    'hintergrund': ['Ebene 3 (hinten): Himmel, Molkerei, Skyline, Bäume', 'volle Fläche, keine Transparenz – auch hinter Bande, Tor und Eis malen'],
+    'bande': ['Ebene 2: nur die Bande mit den Werbeflächen, zwischen grüner und blauer Linie', 'alles andere transparent; auch hinter dem Tor durchgehend malen'],
+    'eis': ['Ebene 1 (vorn): nur die Eisfläche ab der blauen Linie, alles darüber transparent', 'kein Tor (zeichnet das Spiel), kein Spieler, kein Puck; Spiegelung der Pfosten ok'],
+}
+
+def ebenen_vorlagen(key, v, W, H, f, iw, ih, g, bande, ice, u, F, FB, FS, lw):
+    """Je Ebene eine Referenz (freigestellt) und eine Vorlage (Ebene farbig, Rest blass, Karos = transparent)."""
+    bilder = {name: ebene(W, H, f, datei, (11, 26, 63, 255) if name == 'hintergrund' else None) for name, datei, _ in EBENEN}
+    for name, _, cfg in EBENEN:
+        im = bilder[name]
+        ziel = os.path.join(HERE, 'referenz', 'ebenen', f'{key}-{name}.png')
+        (im.convert('RGB') if name == 'hintergrund' else im).save(ziel)
+        # Vorlage: Karos, die anderen Ebenen blass, diese Ebene in Farbe
+        out = karos((iw, ih), round(40 * u))
+        for andere, _, _ in EBENEN:
+            if andere == name: continue
+            blass = bilder[andere].copy(); blass.putalpha(bilder[andere].getchannel('A').point(lambda a: a * 22 // 100))
+            out.alpha_composite(blass)
+        out.alpha_composite(im)
+        d = ImageDraw.Draw(out)
+        d.line((0, bande, iw, bande), fill=(125, 194, 66, 255), width=lw)
+        text(d, (16 * u, bande - 8 * u), f'Bande oben (y {bande})', FS, (190, 240, 150), 'ls')
+        d.line((0, ice, iw, ice), fill=(47, 180, 233, 255), width=lw)
+        text(d, (16 * u, ice + 8 * u), f'Eislinie (y {ice})', FS, (170, 225, 250), 'la')
+        p = g['post']
+        d.rectangle((g['left'] - p, g['top'] - p, g['right'] + p, g['bottom']), outline=(215, 38, 46, 255), width=lw)
+        text(d, ((g['left'] + g['right']) / 2, g['top'] + 20 * u), 'Tor (zeichnet das Spiel)', FS, (255, 225, 225), 'ma')
+        kopf = round(200 * u)
+        sheet = Image.new('RGBA', (iw, ih + kopf), (255, 255, 255, 255)); sheet.alpha_composite(out, (0, kopf))
+        d = ImageDraw.Draw(sheet)
+        datei = dict(EBENEN_RECHNER)[name] if key == 'rechner' else f"{name}-{key}.{'jpg' if name == 'hintergrund' else 'png'}"
+        d.text((16 * u, 14 * u), datei, font=FB, fill=(16, 32, 74))
+        d.text((16 * u, 66 * u), f"{v['name']} · {iw} × {ih} px · in config.js: images.{cfg}", font=FS, fill=(16, 32, 74))
+        for i, z in enumerate(HINWEIS[name]):
+            d.text((16 * u, (106 + i * 36) * u), z, font=FS, fill=(16, 32, 74) if i == 0 else (110, 120, 140))
+        sheet.convert('RGB').save(os.path.join(HERE, f'vorlage-{key}-{name}.png'))
+
 def main():
-    os.makedirs(os.path.join(HERE, 'referenz'), exist_ok=True)
+    os.makedirs(os.path.join(HERE, 'referenz', 'ebenen'), exist_ok=True)
     werte = {}
     for key, v in VARIANTEN.items():
         W, H = logisch(*v['screen'])
@@ -85,7 +147,8 @@ def main():
         g = {k: round(((ox if k in ('left', 'right') else oy) + GOAL[k] * s) * f) for k in ('left', 'right', 'top', 'bottom')}
         g['post'] = round(GOAL['post'] * s * f)
         ice = round((oy + ICE_TOP * s) * f); bande = round((oy + BOARDS_TOP * s) * f)
-        werte[key] = dict(imageW=iw, imageH=ih, goal=g, iceTop=ice)
+        if key != 'rechner':                           # Rechner steht in CONTENT.background, nicht in scenes
+            werte[key] = dict(imageW=iw, imageH=ih, goal=g, iceTop=ice)
 
         bg = Image.blend(ref.convert('RGB'), Image.new('RGB', ref.size, (11, 26, 63)), 0.45).convert('RGBA')
         u = iw / 1080 if iw < ih else ih / 1080        # Schrift und Striche je Bildgröße
@@ -141,6 +204,7 @@ def main():
 
         text(d, (iw / 2, ih - 40 * u), f"{v['name']} ({key}) · {iw} × {ih} px · ganze Fläche exportieren", F, (255, 255, 255), 'ms')
         Image.alpha_composite(bg, ov).convert('RGB').save(os.path.join(HERE, f'vorlage-{key}.png'))
+        ebenen_vorlagen(key, v, W, H, f, iw, ih, g, bande, ice, u, F, FB, FS, lw)
         print(f'{key}: {iw}x{ih}  goal {g}  iceTop {ice}')
 
     with open(os.path.join(HERE, 'werte.json'), 'w', encoding='utf-8') as fh:

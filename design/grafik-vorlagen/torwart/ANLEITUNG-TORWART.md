@@ -13,6 +13,7 @@ Natürlicher wird der Torwart mit **ganzen Posen** (Weg B in [`../ANLEITUNG.md`]
 
 | Datei | Wofür |
 |---|---|
+| `vorlage-torwart-teile.png` | Vorlage für die Einzelteile (Weg A): Körper grau, Blocker blau, Fanghand grün, Schultern als Drehpunkte |
 | `uebersicht-torwart.png` | alle 10 Posen auf einen Blick, mit Fußlinie |
 | `vorlage-torwart-N-….png` | beschriftete Vorlage je Pose: Leinwand, Fußlinie, Körpermitte, Helm-Oberkante, Schultern und wohin der Puck kommt. Als unterste Ebene ins Grafikprogramm legen, vor dem Export ausblenden |
 | `referenz/torwart-N-….png` | dieselbe Pose **ohne Beschriftung**, freigestellt, 1200 × 1250, als Eingabebild für die Bild-KI |
