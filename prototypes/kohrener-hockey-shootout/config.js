@@ -43,7 +43,7 @@ window.CONFIG = {
   postWidth: { value: 0.025, min: 0, max: 0.08, step: 0.005 },      // u Pfosten/Latte-Zone
 
   // --- Torwart ---
-  goalieFollowFrom: { value: 4, min: 1, max: 10, step: 1 },          // ab diesem Schuss folgt er dem Fadenkreuz
+  goalieFollowFrom: { value: 6, min: 1, max: 10, step: 1 },          // ab diesem Schuss folgt er dem Fadenkreuz
   goalieSwaySpeed: { value: 0.25, min: 0, max: 1, step: 0.05 },      // u/s, träges Pendeln am Anfang
   goalieFollowSpeed: { value: 0.55, min: 0.1, max: 3, step: 0.05 },  // u/s
   goalieFollowPerGoal: { value: 0.07, min: 0, max: 0.4, step: 0.01 },
@@ -95,6 +95,7 @@ window.CONFIG = {
   // --- Ablauf ---
   resultTime: { value: 1.1, min: 0.3, max: 3, step: 0.1 },   // s Anzeige nach jedem Schuss
   keyAimSpeed: { value: 1.2, min: 0.2, max: 4, step: 0.1 },  // u/s Zielen mit Pfeiltasten
+  touchAimSpeed: { value: 1.6, min: 0.3, max: 6, step: 0.1 }, // Torbreiten/s: so schnell gleitet das Fadenkreuz zum Finger (nur Touch; Schuss geht dorthin, wo das Fadenkreuz beim Loslassen steht)
 };
 
 window.CONTENT = {
@@ -135,12 +136,20 @@ window.CONTENT = {
     title: 'Kohrener Hockey-Shootout',
     subtitle: 'Wie viele Tore schaffst du?',
     start: 'Spielen',
-    controls: [
-      'Maus / Finger: Fadenkreuz aufs Tor',
-      'Klick / Loslassen: schießen, wenn der Puck bei dir ist',
-      'Pfeile zielen · Leertaste schießt · P Pause · M Ton',
+    // Steuerung auf dem Startbildschirm, je nach Gerät. icon: finger, mouse, crosshair, star, keys
+    controlsTouch: [
+      { icon: 'finger', text: 'Finger aufs Tor halten – das Fadenkreuz gleitet hin' },
+      { icon: 'crosshair', text: 'Loslassen schießt, sobald der Puck bei dir ist' },
+      { icon: 'star', text: 'Perfektes Timing und Winkel geben Extrapunkte' },
     ],
-    hint: 'Zielen – und schießen, wenn der Puck bei dir ist!',
+    controlsMouse: [
+      { icon: 'mouse', text: 'Maus aufs Tor – das Fadenkreuz folgt' },
+      { icon: 'crosshair', text: 'Klick schießt, sobald der Puck bei dir ist' },
+      { icon: 'star', text: 'Perfektes Timing und Winkel geben Extrapunkte' },
+      { icon: 'keys', text: 'Pfeile zielen · Leertaste schießt · P Pause · M Ton' },
+    ],
+    hintTouch: 'Finger halten zum Zielen – loslassen schießt!',
+    hint: 'Zielen – und klicken, wenn der Puck bei dir ist!',
     best: 'Bestwert',
     score: 'Punkte',
     goals: 'Tore',
@@ -156,7 +165,8 @@ window.CONTENT = {
     missed: 'Verpasst!',
     lastTry: 'Letzter Versuch!',
     paused: 'Pause',
-    pauseHint: 'P oder Tippen: weiter',
+    pauseHintTouch: 'Tippen: weiter',
+    pauseHint: 'Klick oder P: weiter',
     gameOver: 'Spielende',
     finalScore: '{score} Punkte · {goals} Tore',
     formTitle: 'Ab in die Highscore-Liste!',

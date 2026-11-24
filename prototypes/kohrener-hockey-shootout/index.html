@@ -76,7 +76,10 @@ const PIXEL = false;
 const FONT = "'Trebuchet MS', 'Segoe UI', Arial, sans-serif";
 const C = window.CONTENT, TX = C.texts, COL = C.colors;
 const TITLE = TX.title;
-const CONTROLS = TX.controls;
+// Help texts follow the device in use: a phone shows finger texts, a computer mouse and keys.
+// Starts from the screen type; the last real input (touch, mouse, key) wins from then on.
+let lastInput = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse';
+const touchUI = () => lastInput === 'touch';
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap';
 let seed;
@@ -219,6 +222,7 @@ const down = new Set(), hit = new Set();
 const pressed = code => hit.has(code);
 const inForm = e => e.target && /^(INPUT|TEXTAREA|BUTTON|SELECT|A)$/.test(e.target.tagName);
 addEventListener('keydown', e => {
+  if (!inForm(e)) lastInput = 'mouse';
   startAudio();
   if (inForm(e)) return;
   if (!e.repeat) { down.add(e.code); hit.add(e.code); }
@@ -229,7 +233,7 @@ addEventListener('blur', () => down.clear());
 
 // Pointer: mouse aims by moving and shoots on click; a finger aims by touching/dragging and
 // shoots on release. Pointer input is queued here and read in the fixed step.
-const ptr = { x: 0, y: 0, has: false, fire: false, tap: false, touchDown: false };
+const ptr = { x: 0, y: 0, has: false, fire: false, tap: false, touchDown: false, touch: false };
 function toLogical(e) {
   const r = canvas.getBoundingClientRect();
   return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
@@ -237,12 +241,13 @@ function toLogical(e) {
 canvas.addEventListener('pointerdown', e => {
   startAudio(); e.preventDefault();
   const p = toLogical(e); ptr.x = p.x; ptr.y = p.y; ptr.has = true; ptr.tap = { x: p.x, y: p.y };
+  ptr.touch = e.pointerType !== 'mouse'; lastInput = ptr.touch ? 'touch' : 'mouse';
   if (e.pointerType === 'mouse') { if (e.button === 0) ptr.fire = true; }
   else { ptr.touchDown = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
 });
 canvas.addEventListener('pointermove', e => {
   const p = toLogical(e);
-  if (e.pointerType === 'mouse' || ptr.touchDown) { ptr.x = p.x; ptr.y = p.y; ptr.has = true; }
+  if (e.pointerType === 'mouse' || ptr.touchDown) { ptr.x = p.x; ptr.y = p.y; ptr.has = true; ptr.touch = e.pointerType !== 'mouse'; }
 });
 canvas.addEventListener('pointerup', e => {
   if (e.pointerType !== 'mouse' && ptr.touchDown) { ptr.touchDown = false; ptr.fire = true; }
@@ -489,9 +494,22 @@ function updatePlay(dt) {
     if (st.buffer) want = 1;
     st.ready = lerp(st.ready, want, 1 - Math.exp(-dt * 14));
   }
-  // aim: pointer, else arrow keys
-  if (ptr.has) { st.aim.u = gu(ptr.x); st.aim.v = gv(ptr.y); ptr.has = false; }
+  // aim: mouse sets it directly; a finger only sets a target the crosshair glides to, so a quick
+  // tap into a corner cannot shoot there before the goalie can follow (the mouse travels anyway)
+  if (ptr.has) {
+    if (ptr.touch) st.aimTo = { u: gu(ptr.x), v: gv(ptr.y) };
+    else { st.aim.u = gu(ptr.x); st.aim.v = gv(ptr.y); st.aimTo = null; }
+    ptr.has = false;
+  }
+  if (st.aimTo) {
+    const ar = L.gh / L.gw, du = st.aimTo.u - st.aim.u, dv = (st.aimTo.v - st.aim.v) * ar;
+    const d = Math.hypot(du, dv), step = tune.touchAimSpeed * dt;
+    if (d <= step) { st.aim.u = st.aimTo.u; st.aim.v = st.aimTo.v; st.aimTo = null; }
+    else { st.aim.u += du / d * step; st.aim.v += dv / d * step / ar; }
+  }
+  if (ptr.fire && ptr.touch) st.aimTo = null; // released: the shot goes where the crosshair is
   const ka = tune.keyAimSpeed * dt;
+  if (st.aimTo && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].some(c => down.has(c))) st.aimTo = null;
   if (down.has('ArrowLeft')) st.aim.u -= ka;
   if (down.has('ArrowRight')) st.aim.u += ka;
   if (down.has('ArrowUp')) st.aim.v -= ka * 1.3;
@@ -916,6 +934,53 @@ function drawPuck(x, y, r, rot = 0, glow = false) { // a rubber cylinder: side b
   ctx.beginPath(); ctx.ellipse(0, 0, r * 0.62, ry * 0.62, 0, Math.PI * 1.1, Math.PI * 1.7); ctx.stroke();
   ctx.restore();
 }
+/** Small help pictogram centred on (x, y), about s px tall: finger, mouse, crosshair, star, keys. */
+function drawIcon(name, x, y, s) {
+  const u = s / 30, ol = COL.navy;
+  ctx.save(); ctx.translate(x, y); ctx.scale(u, u); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const shape = (fill, lw = 2) => { ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = ol; ctx.lineWidth = lw; ctx.stroke(); };
+  if (name === 'finger') { // pointing hand with touch ripples at the fingertip
+    ctx.strokeStyle = COL.sky; ctx.lineWidth = 2;
+    for (const r of [5, 9]) { ctx.beginPath(); ctx.arc(-3, -11, r, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(-6, 10); ctx.lineTo(-6, -10); ctx.arc(-3, -10, 3, Math.PI, 0); ctx.lineTo(0, -1);
+    ctx.quadraticCurveTo(10, -3, 10, 4); ctx.lineTo(10, 9); ctx.quadraticCurveTo(10, 15, 4, 15); ctx.lineTo(-1, 15);
+    ctx.quadraticCurveTo(-4, 15, -6, 12); ctx.lineTo(-11, 5); ctx.quadraticCurveTo(-12, 1, -8, 2); ctx.closePath();
+    shape('#ffffff');
+    ctx.strokeStyle = '#9fb1cf'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(3, 0); ctx.lineTo(3, 5); ctx.moveTo(6.5, 0.5); ctx.lineTo(6.5, 5); ctx.stroke();
+  } else if (name === 'mouse') {
+    rr(-8, -13, 16, 26, 8); shape('#ffffff');
+    ctx.strokeStyle = ol; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-8, -3); ctx.lineTo(8, -3); ctx.moveTo(0, -13); ctx.lineTo(0, -3); ctx.stroke();
+    ctx.fillStyle = COL.sky; rr(-5.5, -11, 4.5, 7, 2); ctx.fill(); // left button lit: click
+  } else if (name === 'crosshair') {
+    ctx.restore(); drawCrosshair(x, y, s * 0.36, false); return;
+  } else if (name === 'star') {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6 : 14; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r + 1); }
+    ctx.closePath(); shape('#ffd34d', 1.8);
+  } else if (name === 'keys') { // arrow cluster
+    for (const [kx, ky, a] of [[0, -7, 0], [-9, 4, -1], [0, 4, 2], [9, 4, 1]]) {
+      rr(kx - 4, ky - 4, 8, 8, 2); shape('#ffffff', 1.4);
+      ctx.save(); ctx.translate(kx, ky); ctx.rotate(a * Math.PI / 2); ctx.fillStyle = ol;
+      ctx.beginPath(); ctx.moveTo(0, -2.5); ctx.lineTo(2.2, 1.5); ctx.lineTo(-2.2, 1.5); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+/** Help rows on the title screen: a pictogram in a round badge, then the text, in one panel. */
+function drawControls(rows, top, portrait) {
+  const fs = portrait ? 22 : 19, rh = portrait ? 60 : 40, pad = 16, ic = portrait ? 46 : 32;
+  ctx.font = `${fs}px ${FONT}`;
+  const tw = Math.max(...rows.map(r => ctx.measureText(r.text).width));
+  const pw = Math.min(W - 24, tw + ic + pad * 4), ph = rows.length * rh + pad, x0 = W / 2 - pw / 2;
+  ctx.fillStyle = 'rgba(8,20,55,0.55)'; rr(x0, top, pw, ph, 16); ctx.fill();
+  ctx.strokeStyle = 'rgba(191,233,255,0.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+  rows.forEach((r, i) => {
+    const cy = top + pad / 2 + rh * (i + 0.5), cx = x0 + pad + ic / 2;
+    ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.beginPath(); ctx.arc(cx, cy, ic / 2, 0, Math.PI * 2); ctx.fill();
+    drawIcon(r.icon, cx, cy, ic * 0.78);
+    text(r.text, cx + ic / 2 + pad, cy + 1, fs, '#e6eefc', 'left', 'normal');
+  });
+}
 function drawCrosshair(x, y, r, hot) {
   ctx.save(); ctx.translate(x, y); ctx.lineCap = 'round';
   for (const [c, w] of [['rgba(0,0,0,0.45)', 6], [hot ? '#ffd34d' : COL.red, 3]]) {
@@ -1025,10 +1090,12 @@ function drawPlay() {
   drawButtons();
   if (scene === 'play' && st.shots <= 2 && st.phase !== 'result') { // first-minute hint
     const y = H > W ? L.gt - L.post - 40 : Math.max(60, L.gt - L.post - 32);
-    ctx.font = `bold 24px ${FONT}`;
-    const w = Math.min(W - 24, ctx.measureText(TX.hint).width + 36);
-    ctx.fillStyle = 'rgba(8,20,55,0.62)'; rr(W / 2 - w / 2, y - 22, w, 44, 12); ctx.fill();
-    text(TX.hint, W / 2, y, H > W ? 20 : 24, '#ffffff');
+    const msg = touchUI() ? TX.hintTouch : TX.hint, fs = H > W ? 20 : 24;
+    ctx.font = `bold ${fs}px ${FONT}`;
+    const w = Math.min(W - 24, ctx.measureText(msg).width + 76);
+    ctx.fillStyle = 'rgba(8,20,55,0.62)'; rr(W / 2 - w / 2, y - 24, w, 48, 14); ctx.fill();
+    drawIcon(touchUI() ? 'finger' : 'mouse', W / 2 - w / 2 + 28, y, 30);
+    text(msg, W / 2 + 20, y, fs, '#ffffff');
   }
 }
 
@@ -1087,7 +1154,7 @@ const scenes = {
     draw() {
       drawBackground(0.55);
       const portrait = H > W;
-      let y = portrait ? H * 0.16 : H * 0.17;
+      let y = portrait ? 205 + (H - 1280) * 0.6 : H * 0.17; // tall phones: the block moves towards the middle
       if (ready('logo')) {
         const lw = portrait ? W * 0.62 : W * 0.24, lh = lw * IMG.logo.naturalHeight / IMG.logo.naturalWidth;
         ctx.fillStyle = 'rgba(255,255,255,0.93)'; rr(W / 2 - lw / 2 - 16, y - lh / 2 - 10, lw + 32, lh + 20, 16); ctx.fill();
@@ -1100,7 +1167,7 @@ const scenes = {
       ctx.fillStyle = COL.red; rr(W / 2 - bw / 2, y - bh / 2, bw, bh, 16); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
       text(TX.start, W / 2, y, 32, '#ffffff'); y += portrait ? 90 : 68;
-      CONTROLS.forEach((c, i) => text(c, W / 2, y + i * 32, portrait ? 20 : 22, '#e6eefc', 'center', 'normal'));
+      drawControls(touchUI() ? TX.controlsTouch : TX.controlsMouse, y - (portrait ? 10 : 22), portrait);
       if (best > 0) text(`${TX.best}: ${best}`, W / 2, H - 30, 22, '#ffd34d');
     },
   },
@@ -1125,7 +1192,7 @@ const scenes = {
       drawPlay();
       ctx.fillStyle = 'rgba(8,20,55,0.55)'; ctx.fillRect(0, 0, W, H);
       textOutlined(TX.paused, W / 2, H / 2 - 20, 60, '#fff', COL.navy);
-      text(TX.pauseHint, W / 2, H / 2 + 40, 24, '#e6eefc');
+      text(touchUI() ? TX.pauseHintTouch : TX.pauseHint, W / 2, H / 2 + 40, 24, '#e6eefc');
     },
   },
   over: {
@@ -1139,7 +1206,7 @@ const scenes = {
       const portrait = H > W, y = portrait ? H * 0.12 : H * 0.1;
       textOutlined(state.gained || TX.gameOver, W / 2, y, portrait ? 56 : 50, '#ffffff', COL.navy);
       text(fmt(TX.finalScore, { score: state.score, goals: state.goals }), W / 2, y + 50, 30, '#ffd34d');
-      text(`${TX.best}: ${best} · ${TX.restartHint}`, W / 2, H - 26, 20, '#e6eefc', 'center', 'normal');
+      text(touchUI() ? `${TX.best}: ${best}` : `${TX.best}: ${best} · ${TX.restartHint}`, W / 2, H - 26, 20, '#e6eefc', 'center', 'normal');
     },
   },
 };
