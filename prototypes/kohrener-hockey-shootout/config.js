@@ -13,18 +13,18 @@ window.CONFIG = {
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
 
   // --- Versuche ---
-  lives: { value: 9, min: 1, max: 20, step: 1 },              // Versuche (Pucks oben rechts): so viele Fehlversuche bis Spielende
+  lives: { value: 5, min: 1, max: 20, step: 1 },              // Versuche (Pucks oben rechts): so viele Fehlversuche bis Spielende
 
   // --- Pucks und Schläge ---
-  puckSize: { value: 1.0, min: 0.5, max: 2.5, step: 0.05 },    // Faktor für die Puckgröße auf dem Eis, im Flug, im Netz (nur Optik)
-  pucksPerPass: { value: 3, min: 1, max: 6, step: 1 },        // Pucks, die pro Pass hintereinander hereinrollen
+  puckSize: { value: 1.5, min: 0.5, max: 2.5, step: 0.05 },    // Faktor für die Puckgröße auf dem Eis, im Flug, im Netz (nur Optik)
+  pucksPerPass: { value: 1, min: 1, max: 6, step: 1 },        // Pucks, die pro Pass hintereinander hereinrollen
   puckGap: { value: 0.55, min: 0.2, max: 2, step: 0.05 },     // s Abstand zwischen den Pucks eines Passes
   swingsPerPuck: { value: 3, min: 1, max: 10, step: 1 },      // Schläge pro Puck (pro Pass: × pucksPerPass)
   swingCooldown: { value: 0.22, min: 0.05, max: 1, step: 0.01 }, // s Pause zwischen zwei Schlägen
   whiffCostsLife: { value: 0, min: 0, max: 1, step: 1 },      // 1 = jeder Luftschlag kostet einen Versuch, 0 = nur verpasste Pucks
 
   // --- Pass ---
-  passSpeed: { value: 520, min: 200, max: 1400, step: 10 },   // px/s, Puck rollt herein
+  passSpeed: { value: 320, min: 200, max: 1400, step: 10 },   // px/s, Puck rollt herein
   firstPassSlow: { value: 0.7, min: 0.3, max: 1, step: 0.05 },// Faktor für die ersten 2 Pässe
   passSpeedPerGoal: { value: 0.05, min: 0, max: 0.3, step: 0.01 }, // +Anteil je Tor
   passSpeedMax: { value: 1.9, min: 1, max: 3, step: 0.05 },   // höchster Faktor
