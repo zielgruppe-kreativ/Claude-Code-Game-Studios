@@ -125,6 +125,10 @@ window.CONTENT = {
     boards: 'assets/bande.png',
     goal: 'assets/tor.png',
     logo: 'assets/logo.png',
+    // Leben oben rechts (quadratisch, z. B. 128 × 128 px PNG mit transparentem Rand).
+    // leer = gezeichneter Puck. Nur life gesetzt = verlorenes Leben wird dasselbe Bild, blass.
+    life: '',      // noch vorhandenes Leben
+    lifeLost: '',  // verlorenes Leben
   },
   // Sounds: Pfad zu einer Datei (mp3, ogg, wav; relativ zu index.html) = eigener Sound,
   // leer = der im Spiel erzeugte Sound. Lautstärke: volume, Musik zusätzlich musicVolume (oben in CONFIG).

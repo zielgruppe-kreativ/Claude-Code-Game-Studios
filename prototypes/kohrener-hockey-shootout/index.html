@@ -1135,9 +1135,19 @@ function drawShard(q) { // ice splinters: little triangles
   ctx.fillStyle = q.color; ctx.beginPath(); ctx.moveTo(0, -q.r); ctx.lineTo(q.r * 0.7, q.r * 0.6); ctx.lineTo(-q.r * 0.6, q.r * 0.4); ctx.closePath(); ctx.fill();
   ctx.restore();
 }
+/** One life as a puck at (x, y), about 28 px wide. Own pictures: CONTENT.images.life / lifeLost. */
 function drawLifeIcon(x, y, on) {
+  const pic = on ? 'life' : 'lifeLost', s = 28;
+  if (ready(pic)) { ctx.drawImage(IMG[pic], x - s / 2, y - s / 2, s, s); return; }
+  if (!on && ready('life')) { ctx.save(); ctx.globalAlpha = 0.3; ctx.drawImage(IMG.life, x - s / 2, y - s / 2, s, s); ctx.restore(); return; }
   ctx.save(); ctx.globalAlpha = on ? 1 : 0.35; drawPuck(x, y, 13, 0.4); ctx.restore();
   if (!on) { ctx.strokeStyle = COL.red; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 11, y - 9); ctx.lineTo(x + 11, y + 9); ctx.stroke(); }
+}
+/** Light panel behind the (black) pucks so they stand out from any scenery. */
+function drawLivesPanel(n) {
+  rr(W - 14 - n * 34 - 6, 12, n * 34 + 6, 40, 12);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill();
+  ctx.strokeStyle = COL.navy; ctx.lineWidth = 2; ctx.stroke();
 }
 // Pause and sound buttons: at least tune.buttonSize CSS px on screen (finger size), below the pucks row
 const BTN = () => {
@@ -1228,8 +1238,10 @@ function drawPlay() {
   text(String(st.score), 30, 72, 40, '#ffffff', 'left');
   text(`${TX.goals}: ${st.goals}`, 248, 36, 18, '#bfe9ff', 'right');
   if (st.streak > 1) text(fmt(TX.streak, { n: st.streak }), 248, 72, 20, '#ffd34d', 'right');
-  if (tune.lives <= 10) for (let i = 0; i < tune.lives; i++) drawLifeIcon(W - 34 - i * 34, 32, i < st.lives);
-  else { drawLifeIcon(W - 100, 32, st.lives > 0); text(`× ${st.lives}`, W - 78, 33, 26, '#ffffff', 'left'); }
+  if (tune.lives <= 10) {
+    drawLivesPanel(tune.lives);
+    for (let i = 0; i < tune.lives; i++) drawLifeIcon(W - 34 - i * 34, 32, i < st.lives);
+  } else { drawLivesPanel(3); drawLifeIcon(W - 100, 32, st.lives > 0); text(`× ${st.lives}`, W - 78, 33, 26, '#ffffff', 'left'); }
   drawButtons();
   if (scene === 'play' && st.shots <= 2 && st.phase !== 'result') { // first-minute hint
     let y = H > W ? L.gt - L.post - 40 : Math.max(60, L.gt - L.post - 32);
