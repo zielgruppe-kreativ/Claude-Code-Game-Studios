@@ -1,0 +1,44 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+# Schutz gegen KI-Crawler und KI-Abrufe (Apache 2.4). Gilt für diesen Ordner und alle Unterordner.
+# Bekannte KI-Bots bekommen "403 Forbidden". Wirkt nur gegen Bots, die sich ehrlich zu erkennen
+# geben – wer sich als normaler Browser ausgibt, kommt durch. Neue Bots: unten eine Zeile ergänzen.
+# Bei nginx gilt diese Datei nicht (siehe highscore/LIESMICH.md).
+
+<IfModule mod_setenvif.c>
+  # OpenAI
+  SetEnvIfNoCase User-Agent "GPTBot"              ki_bot
+  SetEnvIfNoCase User-Agent "ChatGPT-User"        ki_bot
+  SetEnvIfNoCase User-Agent "OAI-SearchBot"       ki_bot
+  # Anthropic
+  SetEnvIfNoCase User-Agent "ClaudeBot"           ki_bot
+  SetEnvIfNoCase User-Agent "Claude-User"         ki_bot
+  SetEnvIfNoCase User-Agent "Claude-SearchBot"    ki_bot
+  SetEnvIfNoCase User-Agent "anthropic-ai"        ki_bot
+  # Perplexity, Common Crawl, ByteDance, Meta, Amazon, Apple, Cohere u. a.
+  SetEnvIfNoCase User-Agent "PerplexityBot"       ki_bot
+  SetEnvIfNoCase User-Agent "Perplexity-User"     ki_bot
+  SetEnvIfNoCase User-Agent "CCBot"               ki_bot
+  SetEnvIfNoCase User-Agent "Bytespider"          ki_bot
+  SetEnvIfNoCase User-Agent "meta-externalagent"  ki_bot
+  SetEnvIfNoCase User-Agent "meta-externalfetcher" ki_bot
+  SetEnvIfNoCase User-Agent "FacebookBot"         ki_bot
+  SetEnvIfNoCase User-Agent "Amazonbot"           ki_bot
+  SetEnvIfNoCase User-Agent "Applebot-Extended"   ki_bot
+  SetEnvIfNoCase User-Agent "cohere-ai"           ki_bot
+  SetEnvIfNoCase User-Agent "Diffbot"             ki_bot
+  SetEnvIfNoCase User-Agent "YouBot"              ki_bot
+  SetEnvIfNoCase User-Agent "ImagesiftBot"        ki_bot
+  SetEnvIfNoCase User-Agent "Timpibot"            ki_bot
+  SetEnvIfNoCase User-Agent "omgili"              ki_bot
+  SetEnvIfNoCase User-Agent "MistralAI-User"      ki_bot
+
+  <RequireAll>
+    Require all granted
+    Require not env ki_bot
+  </RequireAll>
+</IfModule>
+
+# Hinweis an Suchmaschinen und KI-Anbieter: nicht für KI-Training verwenden (freiwillig, nicht alle beachten es)
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noai, noimageai"
+</IfModule>

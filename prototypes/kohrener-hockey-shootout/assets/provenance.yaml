@@ -39,6 +39,12 @@
   source: {vendor: "the person", product: "Fokussierter-Torwart-vor-Berliner-Winterkulisse-(1).png", url: "assets/ (project root)"}
   date: 2026-11-20
   ships: true
+- path: assets/zlogo-transparent.png
+  origin: you
+  tool: "supplied by the person, PNG with transparent background; drawn into the net as a white silhouette"
+  source: {vendor: "the person", product: "zlogo-transparent.png", url: "assets/ (this folder)"}
+  date: 2026-11-26
+  ships: true
 - path: assets/figuren/spieler/kohrener-10/koerper.png
   origin: you
   tool: "image_gen with the person's pictures and templates; alpha cleaned, parts aligned on one canvas (see BEARBEITUNG.md in the delivery)"

@@ -7,6 +7,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0b1a3f">
+<meta name="robots" content="noai, noimageai">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -222,7 +223,7 @@ function turn(pt, pv, a) {
 
 // ---- Screen ---------------------------------------------------------------------------
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
+let ctx = canvas.getContext('2d'); // let: drawReflection points it at its own canvas for a moment
 function fit() { // fills the window at any size; portrait screens get a portrait layout
   const portrait = innerHeight > innerWidth * 1.05;
   // the short side is fixed, the long side follows the screen (no black bars on tall phones)
@@ -782,53 +783,267 @@ function netOffset(x, y) { // the net bulges back where a goal went in
   const d = Math.hypot(dx, dy) || 1;
   return [dx / d * w * 0.6, dy / d * w * 0.6 + f * 6 * L.unit];
 }
+// ---- Logos and letters woven into the net (CONTENT.netMarks, CONFIG.netMarks*) ----
+// Spots in goal coordinates (u 0..1 across, v 0..1 down), handed out in this order: corners
+// and sides first, where the goalie does not stand in front of them.
+const NET_SPOTS = [[0.2, 0.28], [0.8, 0.28], [0.17, 0.66], [0.83, 0.66], [0.5, 0.16], [0.35, 0.45], [0.65, 0.45], [0.5, 0.8]];
+// A logo turns into a white silhouette once (its own colours dropped), like net string.
+const NET_PICS = (C.netMarks || []).map(m => {
+  if (!m.image) return null;
+  const im = new Image(), o = { im, cv: null };
+  im.onload = () => {
+    const cv = document.createElement('canvas'), c = cv.getContext('2d');
+    cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+    c.drawImage(im, 0, 0); c.globalCompositeOperation = 'source-in';
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, cv.width, cv.height);
+    o.cv = cv;
+  };
+  im.src = m.image; return o;
+});
+/** Draws up to tune.netMarks logos/letters into the net; they bulge with the net after a goal. */
+function drawNetMarks() {
+  const list = C.netMarks || [], n = Math.min(tune.netMarks, list.length, NET_SPOTS.length);
+  for (let i = 0; i < n; i++) {
+    const m = list[i], h = (m.size ?? tune.netMarkSize) * L.gh;
+    const u = clamp(m.x ?? NET_SPOTS[i][0], 0, 1), v = clamp(m.y ?? NET_SPOTS[i][1], 0, 1); // own spot, else the next free one
+    let [x, y] = netDepth(gx(u), gy(v));
+    const [ox, oy] = netOffset(x, y); x += ox; y += oy;
+    ctx.save(); ctx.globalAlpha = tune.netMarkAlpha;
+    if (m.image) {
+      const p = NET_PICS[i];
+      if (p && p.cv) {
+        const w = Math.min(h * p.cv.width / p.cv.height, L.gw * 0.4), hh = w * p.cv.height / p.cv.width;
+        ctx.drawImage(p.cv, x - w / 2, y - hh / 2, w, hh);
+      }
+    } else if (m.text) {
+      ctx.font = `bold ${h}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.5, 2.2 * L.unit);
+      ctx.strokeText(m.text, x, y);                          // the string outline
+      ctx.globalAlpha = tune.netMarkAlpha * 0.25; ctx.fillStyle = '#ffffff'; ctx.fillText(m.text, x, y); // denser weave inside
+    }
+    ctx.restore();
+  }
+}
+/**
+ * Depth of the net (CONFIG.netDepth): the net stays tied to both posts, the crossbar and the
+ * ice, and its middle sags back, away from the shooter. Points inside are pulled toward the
+ * centre, most in the middle of the mouth and not at all at the edges, so the strings bow
+ * like a net that goes back. Takes and returns a screen point inside the goal mouth.
+ */
+function netDepth(x, y) {
+  const d = tune.netDepth;
+  if (d <= 0) return [x, y];
+  const u = clamp((x - L.gl) / L.gw, 0, 1), v = clamp((y - L.gt) / L.gh, 0, 1);
+  const cx = (L.gl + L.gr) / 2, cy = L.gt + L.gh * 0.55;   // the deepest point: a little below the middle
+  const k = d * Math.sin(u * Math.PI) * Math.sin(v * Math.PI); // 0 on every edge, most in the middle
+  return [x - (x - cx) * k, y - (y - cy) * k * 0.8];
+}
+/** Rows of the mesh: CONFIG.netRows, or with 0 as many as make the diamonds square, like a real net. */
+function netRowsNow() {
+  const nx = Math.round(tune.netColumns);
+  return tune.netRows > 0 ? Math.round(tune.netRows) : Math.max(4, Math.round(2 * nx * L.gh / L.gw));
+}
+/** Strokes the current path as net string: a dark edge underneath (CONFIG.netEdge), then the white string. */
+function strokeStrings(alphaK) {
+  const lw = Math.max(0.5, tune.netLine * L.unit);
+  if (tune.netEdge > 0) { ctx.strokeStyle = `rgba(40,50,72,${tune.netEdge * alphaK})`; ctx.lineWidth = lw + Math.max(0.8, 0.9 * L.unit); ctx.stroke(); }
+  ctx.strokeStyle = `rgba(242,245,250,${tune.netAlpha * alphaK})`; ctx.lineWidth = lw; ctx.stroke();
+}
 function drawNet() {
   if (!SC.geo.drawGoal) return;
   const l = L.gl, r = L.gr, t = L.gt, b = L.gb;
+  drawNetSkirt();
+  ctx.save(); // the net in the mouth reaches down to the padded tube, not below it
+  const tg = tubeGeom();
+  ctx.beginPath();
+  if (tg) {
+    ctx.moveTo(tg.A[0], t - 4); ctx.lineTo(tg.E[0], t - 4); ctx.lineTo(...tg.E);
+    ctx.quadraticCurveTo(...tg.C2, ...tg.D); ctx.lineTo(...tg.B); ctx.quadraticCurveTo(...tg.C1, ...tg.A);
+    ctx.closePath();
+  } else ctx.rect(l - 2, t - 4, r - l + 4, b - t + 4);
+  ctx.clip();
   const sh = ctx.createLinearGradient(0, t, 0, b); // back of the net, shaded so the mesh reads
   sh.addColorStop(0, 'rgba(20,35,80,0.10)'); sh.addColorStop(1, 'rgba(20,35,80,0.28)');
   ctx.fillStyle = sh; ctx.fillRect(l, t, r - l, b - t);
-  ctx.strokeStyle = 'rgba(255,255,255,0.62)'; ctx.lineWidth = Math.max(1, 1.3 * L.unit);
-  const nx = 22, ny = 16;
+  if (tune.netShade > 0) { // the back of the net is further away: darker toward the deepest point
+    const cx = (l + r) / 2, cy = t + L.gh * 0.55;
+    const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(r - l, b - t) * 0.6);
+    rg.addColorStop(0, `rgba(20,35,80,${tune.netShade})`); rg.addColorStop(1, 'rgba(20,35,80,0)');
+    ctx.fillStyle = rg; ctx.fillRect(l, t, r - l, b - t);
+  }
+  if (tune.netHaze > 0) { ctx.fillStyle = `rgba(232,236,244,${tune.netHaze})`; ctx.fillRect(l, t, r - l, b - t); } // dense mesh reads as a pale surface
+  // the mesh: pattern from CONTENT.net.style, cells and string from CONFIG.netColumns/netRows/netLine/netAlpha
+  ctx.save(); ctx.beginPath(); ctx.rect(l - 2, t - 2, r - l + 4, b - t + 4); ctx.clip();
+  ctx.lineJoin = 'round';
+  const nx = Math.round(tune.netColumns), ny = netRowsNow(), dx = (r - l) / nx;
+  const style = (C.net && C.net.style) || 'zickzack';
+  const pt = (x0, y0, first) => {
+    const [x, y] = netDepth(x0, y0), [ox, oy] = netOffset(x, y);
+    if (first) ctx.moveTo(x + ox, y + oy); else ctx.lineTo(x + ox, y + oy);
+  };
   ctx.beginPath();
-  for (let i = 0; i <= nx; i++) { // zig-zag verticals and horizontals: a knotted net
-    for (let j = 0; j <= ny; j++) {
-      const x = lerp(l, r, i / nx) + (j % 2 ? (r - l) / nx / 2 : 0), y = lerp(t, b, j / ny);
-      const [ox, oy] = netOffset(x, y);
-      if (j === 0) ctx.moveTo(x + ox, y + oy); else ctx.lineTo(x + ox, y + oy);
+  if (style === 'gitter') { // square mesh: straight verticals and horizontals
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) pt(lerp(l, r, i / nx), lerp(t, b, j / ny), j === 0);
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) pt(lerp(l, r, i / nx), lerp(t, b, j / ny), i === 0);
+  } else if (style === 'raute') { // diamond mesh: zig-zags leaning both ways meet at the knots
+    for (const side of [1, -1]) for (let i = 0; i <= nx + 1; i++) for (let j = 0; j <= ny; j++) {
+      pt(lerp(l, r, i / nx) + (j % 2 ? side * dx / 2 : 0), lerp(t, b, j / ny), j === 0);
     }
+  } else { // 'zickzack': zig-zag verticals, a horizontal every second row (a knotted net)
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) pt(lerp(l, r, i / nx) + (j % 2 ? dx / 2 : 0), lerp(t, b, j / ny), j === 0);
+    for (let j = 0; j <= ny; j += 2) for (let i = 0; i <= nx; i++) pt(lerp(l, r, i / nx), lerp(t, b, j / ny), i === 0);
   }
-  for (let j = 0; j <= ny; j += 2) {
-    for (let i = 0; i <= nx; i++) {
-      const x = lerp(l, r, i / nx), y = lerp(t, b, j / ny);
-      const [ox, oy] = netOffset(x, y);
-      if (i === 0) ctx.moveTo(x + ox, y + oy); else ctx.lineTo(x + ox, y + oy);
-    }
+  if (style !== 'gitter' && (!C.net || C.net.verticals !== false)) { // straight strings from top to bottom
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) pt(lerp(l, r, i / nx), lerp(t, b, j / ny), j === 0);
   }
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(240,246,255,0.95)'; ctx.lineWidth = 4 * L.unit; // base pipe at the back
-  ctx.beginPath(); ctx.moveTo(l + 4 * L.unit, b - 3 * L.unit); ctx.quadraticCurveTo((l + r) / 2, b - 12 * L.unit, r - 4 * L.unit, b - 3 * L.unit); ctx.stroke();
+  strokeStrings(1);
+  ctx.restore();
+  drawNetMarks();
+  ctx.restore();
+  drawBaseTube();
 }
-function framePath(l, r, t, b, p, inset) {
-  const x0 = l - p / 2 - inset, x1 = r + p / 2 + inset, y0 = t - p / 2 - inset;
-  ctx.beginPath(); ctx.moveTo(x0, b); ctx.lineTo(x0, y0 + p); ctx.quadraticCurveTo(x0, y0, x0 + p, y0);
-  ctx.lineTo(x1 - p, y0); ctx.quadraticCurveTo(x1, y0, x1, y0 + p); ctx.lineTo(x1, b);
+/**
+ * Side netting (CONFIG.netSkirt, netSkirtTop): from part way down each post the net runs out past
+ * the post to the back frame on the ice, in a bulging curve, with diamonds like the mouth's.
+ */
+function drawNetSkirt() {
+  const f = tune.netSkirt * L.gw;
+  if (f <= 0) return;
+  const l = L.gl, r = L.gr, b = L.gb, p = L.post, y0 = L.gt + tune.netSkirtTop * L.gh, span = b - y0;
+  const dx = L.gw / Math.round(tune.netColumns), dy = L.gh / netRowsNow();
+  ctx.save();
+  ctx.beginPath();
+  for (const s of [-1, 1]) {
+    const x = s < 0 ? l - p / 2 : r + p / 2; // outer edge of the post
+    ctx.moveTo(x, y0);
+    ctx.bezierCurveTo(x + s * f * 0.15, y0 + span * 0.4, x + s * f, b - span * 0.4, x + s * f, b); // bulges out early, like the photo
+    ctx.lineTo(x, b); ctx.closePath();
+  }
+  const sg = ctx.createLinearGradient(0, y0, 0, b); // shaded like the mouth, so white strings show on white boards
+  sg.addColorStop(0, 'rgba(20,35,80,0.06)'); sg.addColorStop(1, 'rgba(20,35,80,0.3)');
+  ctx.fillStyle = sg; ctx.fill();
+  if (tune.netHaze > 0) { ctx.fillStyle = `rgba(232,236,244,${Math.min(1, tune.netHaze * 1.6)})`; ctx.fill(); } // seen at a slant: denser
+  ctx.clip();
+  const run = span * (dx / 2) / dy; // same slope as the diamonds in the mouth
+  ctx.beginPath();
+  for (let x = l - f - run - dx; x <= r + f + run + dx; x += dx) {
+    ctx.moveTo(x, y0); ctx.lineTo(x + run, b);
+    ctx.moveTo(x, y0); ctx.lineTo(x - run, b);
+  }
+  strokeStrings(1);
+  ctx.restore();
+}
+/**
+ * Where the padded tube runs (its centre line), or null without one (CONFIG.baseTube 0):
+ * from the foot of the left post (A) up in a bend (control C1) to B, straight across to D,
+ * and down in a bend (control C2) into the foot of the right post (E). It sits higher in the
+ * middle, because it is further back.
+ */
+function tubeGeom() {
+  const th = tune.baseTube * L.gh;
+  if (th <= 0) return null;
+  const l = L.gl, r = L.gr, b = L.gb, p = L.post, yEnd = b - th * 0.5, yMid = yEnd - tune.baseTubeLift * L.gh;
+  const xl = l - p / 2, xr = r + p / 2, bend = L.gw * tune.baseTubeBend;
+  const out = Math.max(0, tune.netSkirt) * L.gw * tune.baseTubeOut; // beyond the posts, under the side netting
+  return { th, OL: [xl - out, yEnd], A: [xl, yEnd], C1: [xl, yMid], B: [xl + bend, yMid], D: [xr - bend, yMid], C2: [xr, yMid], E: [xr, yEnd], OR: [xr + out, yEnd] };
+}
+/**
+ * The padded back frame on the ice (CONFIG.baseTube): a thick white tube, wound with rope, bending
+ * down at the posts and running on outside them under the side netting (CONFIG.baseTubeOut);
+ * where it lies on the ice a thin dark line. The posts are drawn later, in front of it.
+ */
+function drawBaseTube() {
+  const l = L.gl, r = L.gr, b = L.gb, g = tubeGeom();
+  if (!g) { // the plain thin pipe
+    ctx.strokeStyle = 'rgba(240,246,255,0.95)'; ctx.lineWidth = 4 * L.unit;
+    ctx.beginPath(); ctx.moveTo(l + 4 * L.unit, b - 3 * L.unit); ctx.quadraticCurveTo((l + r) / 2, b - 12 * L.unit, r - 4 * L.unit, b - 3 * L.unit); ctx.stroke();
+    return;
+  }
+  const th = g.th;
+  const path = () => {
+    ctx.beginPath(); ctx.moveTo(...g.OL); ctx.lineTo(...g.A); // outside the left post, on the ice
+    ctx.quadraticCurveTo(...g.C1, ...g.B); ctx.lineTo(...g.D); ctx.quadraticCurveTo(...g.C2, ...g.E);
+    ctx.lineTo(...g.OR);                                         // outside the right post
+  };
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.save(); ctx.translate(0, th * 0.42); path();                                      // contact with the ice: thin, dark
+  ctx.strokeStyle = 'rgba(22,25,32,0.85)'; ctx.lineWidth = th * 0.32; ctx.stroke(); ctx.restore();
+  path(); ctx.strokeStyle = '#f7f9fc'; ctx.lineWidth = th; ctx.stroke();               // white padding
+  ctx.setLineDash([Math.max(1, th * 0.1), Math.max(2, th * 0.4)]);                    // rope windings, faint
+  ctx.strokeStyle = 'rgba(175,183,196,0.4)'; ctx.lineWidth = th * 0.78; ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.translate(0, -th * 0.22); path();                                               // light from above
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = th * 0.2; ctx.stroke();
+  ctx.restore();
+}
+/** Outline of the frame: down the posts, round corners of radius rad, along the crossbar. */
+function framePath(l, r, t, b, p, inset, rad) {
+  const x0 = l - p / 2 - inset, x1 = r + p / 2 + inset, y0 = t - p / 2 - inset, k = Math.max(0, rad + inset); // same centre: outer lines bend wider
+  ctx.beginPath(); ctx.moveTo(x0, b);
+  ctx.arcTo(x0, y0, x1, y0, k); ctx.arcTo(x1, y0, x1, b, k); ctx.lineTo(x1, b);
 }
 function drawGoalFrame() {
   if (!SC.geo.drawGoal) return;
-  const l = L.gl, r = L.gr, t = L.gt, b = L.gb, p = L.post;
+  const l = L.gl, r = L.gr, t = L.gt, b = L.gb, p = L.post, rad = p * tune.goalCorner;
   ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
-  framePath(l, r, t, b, p, 0);
-  ctx.strokeStyle = '#7d0d12'; ctx.lineWidth = p + 3 * L.unit; ctx.stroke();
-  ctx.strokeStyle = COL.red; ctx.lineWidth = p; ctx.stroke();
-  framePath(l, r, t, b, p, -p * 0.2);
-  ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = p * 0.2; ctx.stroke(); // highlight
-  ctx.fillStyle = 'rgba(255,255,255,0.92)'; // snow on the crossbar
-  for (let i = 0; i < 9; i++) {
-    const x = lerp(l + p, r - p, (i + 0.5) / 9), w = (10 + (i * 37 % 11)) * L.unit;
-    ctx.beginPath(); ctx.ellipse(x, t - p, w, 2.5 * L.unit, 0, Math.PI, 0); ctx.fill();
+  framePath(l, r, t, b, p, 0, rad);
+  ctx.strokeStyle = '#7d0d12'; ctx.lineWidth = p + 3 * L.unit; ctx.stroke();       // dark edge
+  ctx.strokeStyle = COL.red; ctx.lineWidth = p; ctx.stroke();                      // the tube
+  framePath(l, r, t, b, p, p * 0.3, rad);
+  ctx.strokeStyle = 'rgba(110,0,10,0.18)'; ctx.lineWidth = p * 0.4; ctx.stroke();   // soft shade on the outer side: it is round
+  framePath(l, r, t, b, p, -p * 0.12, rad);
+  ctx.strokeStyle = 'rgba(255,225,225,0.22)'; ctx.lineWidth = p * 0.14; ctx.stroke(); // soft highlight
+  const n = Math.round(tune.postClips); // clips holding the net to the inside of each post
+  if (n > 0) {
+    ctx.strokeStyle = 'rgba(225,230,238,0.9)'; ctx.lineWidth = Math.max(1, 1.6 * L.unit); ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 1; i <= n; i++) {
+      const y = lerp(t + rad, b - L.gh * 0.06, i / (n + 1));
+      ctx.moveTo(l - p * 0.15, y); ctx.lineTo(l + p * 0.4, y + 1.5 * L.unit); // post spans l - p .. l
+      ctx.moveTo(r + p * 0.15, y); ctx.lineTo(r - p * 0.4, y + 1.5 * L.unit);
+    }
+    ctx.stroke();
+  }
+  if (tune.goalSnow > 0) {
+    ctx.fillStyle = 'rgba(255,255,255,0.92)'; // snow on the crossbar
+    for (let i = 0; i < 9; i++) {
+      const x = lerp(l + p, r - p, (i + 0.5) / 9), w = (10 + (i * 37 % 11)) * L.unit;
+      ctx.beginPath(); ctx.ellipse(x, t - p, w, 2.5 * L.unit, 0, Math.PI, 0); ctx.fill();
+    }
   }
   ctx.restore();
+}
+
+// ---- Reflections on the ice ----------------------------------------------------------------
+const RC = document.createElement('canvas'), rctx = RC.getContext('2d');
+/**
+ * Paints what draw() paints a second time, mirrored at baseY onto the ice: squashed to
+ * tune.reflectLength, fading out downward over that length, at opacity alpha (0 = off).
+ * height: how tall the mirrored thing is on screen (px), for the length of the fade.
+ */
+function drawReflection(baseY, height, alpha, draw) {
+  if (alpha <= 0 || tune.reflectLength <= 0) return;
+  if (RC.width !== canvas.width || RC.height !== canvas.height) { RC.width = canvas.width; RC.height = canvas.height; }
+  const main = ctx, k = tune.reflectLength, len = height * k, m = main.getTransform();
+  // only the strip of screen rows the reflection can reach is cleared and copied (cheap on phones)
+  const y0 = clamp(Math.floor(m.d * baseY + m.f) - 2, 0, RC.height), y1 = clamp(Math.ceil(m.d * (baseY + len) + m.f) + 2, 0, RC.height);
+  if (y1 <= y0) return;
+  rctx.setTransform(1, 0, 0, 1, 0, 0); rctx.clearRect(0, y0, RC.width, y1 - y0);
+  rctx.setTransform(m); // same scale, shake and goal shift as the screen
+  rctx.save();
+  rctx.translate(0, baseY); rctx.scale(1, -k); rctx.translate(0, -baseY);
+  ctx = rctx;
+  try { draw(); } finally { ctx = main; }
+  rctx.restore();
+  rctx.globalCompositeOperation = 'destination-out'; // fade: erase more the further down
+  const g = rctx.createLinearGradient(0, baseY, 0, baseY + Math.max(1, len));
+  g.addColorStop(0, `rgba(0,0,0,${1 - tune.reflectStart})`); g.addColorStop(1, 'rgba(0,0,0,1)');
+  rctx.fillStyle = g; rctx.fillRect(-W, baseY, W * 3, H * 2);
+  rctx.fillStyle = '#000'; rctx.fillRect(-W, baseY - H * 2, W * 3, H * 2); // nothing above the ice line
+  rctx.globalCompositeOperation = 'source-over';
+  main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = alpha;
+  main.drawImage(RC, 0, y0, RC.width, y1 - y0, 0, y0, RC.width, y1 - y0);
+  main.restore();
 }
 
 // ---- Figures -------------------------------------------------------------------------------
@@ -1187,12 +1402,16 @@ function drawPlay() {
   drawBackground();
   const ga = layerAnim('goal'); // net, goalie and frame move with the goal layer
   ctx.save(); ctx.translate(ga.dx, ga.dy);
+  const gFeet = L.gb + tune.goalieForward * L.gh; // the goalie stands a little in front of the goal line
+  let reach = null;
+  if (g.reach) reach = { dx: (gx(g.reach.u) - gx(g.u)) / L.hG * 100, dy: (gy(g.reach.v) - gFeet) / L.hG * 100, k: Math.min(1, g.reach.k * 1.4) };
+  // mirror images on the ice first, so everything real stands on top of them
+  drawReflection(L.gb, L.gh + L.post, tune.reflectGoal, () => { drawNet(); drawGoalFrame(); });
+  drawReflection(gFeet, L.hG, tune.reflectGoalie, () => drawGoalie(gx(g.u), gFeet, L.hG, g.lean, reach, g.catch));
   drawNet();
   for (const n of st.inNet) drawPuck(gx(n.u), gy(n.v) + 6 * L.unit * tune.puckSize, 6 * L.unit * tune.puckSize, 0.5); // in the net
-  let reach = null;
-  if (g.reach) reach = { dx: (gx(g.reach.u) - gx(g.u)) / L.hG * 100, dy: (gy(g.reach.v) - L.gb) / L.hG * 100, k: Math.min(1, g.reach.k * 1.4) };
-  drawGoalie(gx(g.u), L.gb, L.hG, g.lean, reach, g.catch);
-  drawGoalFrame();
+  if (tune.goalieForward > 0) { drawGoalFrame(); drawGoalie(gx(g.u), gFeet, L.hG, g.lean, reach, g.catch); } // in front: covers the posts
+  else { drawGoalie(gx(g.u), gFeet, L.hG, g.lean, reach, g.catch); drawGoalFrame(); }
   ctx.restore();
   if (st.phase === 'warn') { // the side the pass comes from
     const k = st.phaseT / warnNow(), x = st.side < 0 ? 26 : W - 26, dir = st.side < 0 ? 1 : -1;
@@ -1211,6 +1430,7 @@ function drawPlay() {
     ctx.beginPath(); ctx.moveTo(p.x, p.y + 2); ctx.lineTo(p.x - Math.sign(p.vx) * 40 * L.unit, p.y + 2); ctx.stroke();
     drawPuck(p.x, p.y, 11 * L.unit * tune.puckSize, p.rot);
   }
+  drawReflection(L.feet, L.ph, tune.reflectPlayer, () => drawPlayer(L.px, L.feet, L.ph, st.swing, st.ready, st.swingFrom));
   drawPlayer(L.px, L.feet, L.ph, st.swing, st.ready, st.swingFrom);
   for (const s of st.flights) { // each shot, with its trail
     ctx.save(); ctx.lineCap = 'round';

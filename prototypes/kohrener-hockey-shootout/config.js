@@ -102,6 +102,41 @@ window.CONFIG = {
   frameHitShare: { value: 0.5, min: 0.1, max: 1, step: 0.05 }, // so lange (Anteil von followTime) bleibt Bild 4 „Treffer“ stehen
   goalieArmMax: { value: 1.4, min: 0, max: 3, step: 0.05 },    // rad: so weit drehen Blocker/Fanghand höchstens zum Puck
 
+  // --- Spiegelung auf dem Eis ---
+  reflectGoal: { value: 0.1, min: 0, max: 0.8, step: 0.02 },   // Stärke der Spiegelung von Tor und Netz (0 = aus)
+  reflectGoalie: { value: 0.8, min: 0, max: 0.8, step: 0.02 }, // Stärke der Spiegelung des Torwarts (0 = aus)
+  reflectPlayer: { value: 0.7, min: 0, max: 0.8, step: 0.02 }, // Stärke der Spiegelung des Spielers (0 = aus; er steht am unteren Rand, man sieht nur wenig)
+  reflectLength: { value: 0.6, min: 0.1, max: 1, step: 0.05 }, // Länge des Spiegelbilds (1 = so hoch wie das Original, kleiner = gestaucht)
+  reflectStart: { value: 0.6, min: 0.1, max: 1, step: 0.05 },   // Deckkraft direkt an der Eiskante; nach unten blendet es ganz aus
+
+  // --- Netz (Muster: CONTENT.net.style unten) ---
+  // Werte nach dem Foto assets/nur_tor.png (vorher: 32 Spalten, 26 Reihen, Faden 1.3, Deckkraft 0.62, Tiefe 0.38, Seitennetz 0.07/0.55)
+  netColumns: { value: 40, min: 4, max: 80, step: 1 },         // Maschen nebeneinander (mehr = feiner)
+  netRows: { value: 0, min: 0, max: 120, step: 1 },            // Maschenreihen übereinander (0 = automatisch, so dass die Rauten quadratisch sind)
+  netLine: { value: 1.5, min: 0.3, max: 4, step: 0.1 },        // Fadenstärke in px (bei 400 px Torbreite)
+  netAlpha: { value: 0.92, min: 0.1, max: 1, step: 0.02 },     // Deckkraft der Fäden
+  netEdge: { value: 0.35, min: 0, max: 1, step: 0.05 },        // dunkle Kante unter jedem Faden, wirkt plastisch (0 = aus)
+  netHaze: { value: 0.22, min: 0, max: 0.6, step: 0.02 },      // heller Schleier im Tor: das dichte Netz wirkt als weiße Fläche (0 = aus)
+  netDepth: { value: 0.25, min: 0, max: 0.4, step: 0.02 },     // Tiefe: die Netzmitte wölbt sich nach hinten, der Rand bleibt an Pfosten, Latte und Eis (0 = flach)
+  netShade: { value: 0.12, min: 0, max: 0.5, step: 0.02 },     // Netzgrund zur Mitte hin dunkler, wirkt tiefer (0 = gleichmäßig)
+  netSkirt: { value: 0.06, min: 0, max: 0.2, step: 0.01 },     // Seitennetz: so weit läuft es unten über die Pfosten hinaus, Anteil der Torbreite (0 = aus)
+  netSkirtTop: { value: 0.5, min: 0.2, max: 0.9, step: 0.05 }, // ab dieser Höhe beginnt das Seitennetz am Pfosten (0 = Latte, 1 = Eis)
+
+  // --- Torrahmen ---
+  goalCorner: { value: 2.2, min: 0.5, max: 4, step: 0.1 },     // Rundung der oberen Ecken, Vielfaches der Pfostenstärke
+  postClips: { value: 12, min: 0, max: 24, step: 1 },          // Netzhalter innen an jedem Pfosten (0 = keine)
+  baseTube: { value: 0.03, min: 0, max: 0.08, step: 0.005 },  // Dicke des gepolsterten Bodenrohrs, Anteil der Torhöhe (0 = dünne Stange wie früher)
+  baseTubeLift: { value: 0.07, min: 0, max: 0.15, step: 0.01 }, // so viel höher liegt das Bodenrohr in der Mitte (es ist weiter hinten)
+  baseTubeBend: { value: 0.1, min: 0.02, max: 0.3, step: 0.01 }, // Länge des Bogens, mit dem das Bodenrohr in den Pfostenfuß läuft, Anteil der Torbreite
+  baseTubeOut: { value: 1.2, min: 0, max: 1.2, step: 0.05 },     // so weit läuft das Bodenrohr außen an den Pfosten vorbei, Anteil des Seitennetzes (netSkirt; 0 = endet am Pfosten)
+  goalSnow:{ value: 1, min: 0, max: 1, step: 1 },             // Schnee auf der Latte (1 = an, 0 = aus)
+  goalieForward: { value: 0.1, min: 0, max: 0.2, step: 0.01 }, // Torwart steht so weit vor der Torlinie, Anteil der Torhöhe (0 = auf der Linie)
+
+  // --- Logos/Buchstaben im Netz (welche: CONTENT.netMarks unten) ---
+  netMarks: { value: 1, min: 0, max: 8, step: 0.5 },              // höchstens so viele Zeichen ins Netz (0 = keine)
+  netMarkSize: { value: 0.5, min: 0.05, max: 1, step: 0.01 }, // Höhe eines Zeichens, Anteil der Torhöhe
+  netMarkAlpha: { value:0.9, min: 0.1, max: 1, step: 0.05 },    // Deckkraft (wie kräftig die Schnur wirkt)
+
   // --- Ablauf ---
   resultTime: { value: 1.1, min: 0.3, max: 3, step: 0.1 },   // s Anzeige nach jedem Schuss
   keyAimSpeed: { value: 1.2, min: 0.2, max: 4, step: 0.1 },  // u/s Zielen mit Pfeiltasten
@@ -130,6 +165,29 @@ window.CONTENT = {
     life: '',      // noch vorhandenes Leben
     lifeLost: '',  // verlorenes Leben
   },
+  // Muster der Netzmaschen: 'zickzack' (geknotetes Netz), 'raute' (Rautenmaschen), 'gitter' (Quadrate).
+  // Anzahl, Fadenstärke und Deckkraft: netColumns, netRows, netLine, netAlpha oben in CONFIG.
+  // verticals: true = zusätzlich gerade Fäden von oben nach unten (bei 'gitter' immer dabei).
+  net: { style: 'raute', verticals: false},
+  // Ins Netz eingeflochtene Zeichen, der Reihe nach verteilt: oben links, oben rechts,
+  // unten links, unten rechts, dann Mitte (dort steht oft der Torwart davor). Höchstens 8;
+  // wie viele davon erscheinen, regelt netMarks oben in CONFIG.
+  //   { text: 'K' }                  = Buchstaben/Zahlen als weiße Netzschnur
+  //   { image: 'assets/logo.png' }   = Logo als weiße Silhouette (PNG mit transparentem Hintergrund;
+  //                                    alles Sichtbare wird weiß, Farben entfallen)
+  // Optional je Zeichen:
+  //   x: 0 = linker Pfosten … 0.5 = Mitte … 1 = rechter Pfosten   (Mitte des Zeichens)
+  //   y: 0 = Latte … 0.5 = halbe Höhe … 1 = Eis
+  //   size: Höhe als Anteil der Torhöhe (sonst netMarkSize aus CONFIG)
+  //   Beispiel: { image: 'assets/logo.png', x: 0.25, y: 0.3, size: 0.2 }
+  // Ohne x/y nimmt das Zeichen den nächsten Platz der Reihenfolge oben.
+  netMarks: [
+     { image: 'assets/zlogo-transparent.png',x:0.5,y:0.5 },
+     // { image: 'assets/logo.png',x:0.5,y:0.5 },
+
+ //  { text: 'zielgruppe' },
+ //   { text: '10' },
+  ],
   // Sounds: Pfad zu einer Datei (mp3, ogg, wav; relativ zu index.html) = eigener Sound,
   // leer = der im Spiel erzeugte Sound. Lautstärke: volume, Musik zusätzlich musicVolume (oben in CONFIG).
   sounds: {
@@ -149,7 +207,7 @@ window.CONTENT = {
   // Bei einem anderen Hintergrund diese Werte anpassen.
   background: {
     imageW: 1606, imageH: 979,
-    goal: { left: 560, right: 1042, top: 178, bottom: 528, post: 19 },
+    goal: { left: 560, right: 1042, top: 198, bottom: 528, post: 19 },
     iceTop: 503, // Pixelzeile, an der Bande und Eis sich treffen (Drehpunkt, falls eine Ebene gezoomt wird)
     zoomLandscape: 1.0, zoomPortrait: 1.0,
     anchorY: 0, // 0 = Bild oben bündig, 1 = unten bündig

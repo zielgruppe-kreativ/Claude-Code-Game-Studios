@@ -1,0 +1,31 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+# robots.txt wirkt NUR im Hauptverzeichnis der Domain (https://www.beispiel.de/robots.txt),
+# nicht in einem Unterordner wie /xmas/. Diese Zeilen also in die robots.txt der Domain übernehmen
+# (dort "Disallow: /" durch "Disallow: /xmas/" ersetzen, wenn nur das Spiel gesperrt werden soll).
+# Seriöse KI-Anbieter halten sich daran; die harte Sperre macht die .htaccess in diesem Ordner.
+
+User-agent: GPTBot
+User-agent: ChatGPT-User
+User-agent: OAI-SearchBot
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: anthropic-ai
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: CCBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bytespider
+User-agent: meta-externalagent
+User-agent: meta-externalfetcher
+User-agent: FacebookBot
+User-agent: Amazonbot
+User-agent: cohere-ai
+User-agent: Diffbot
+User-agent: YouBot
+User-agent: ImagesiftBot
+User-agent: Timpibot
+User-agent: omgili
+User-agent: MistralAI-User
+Disallow: /
