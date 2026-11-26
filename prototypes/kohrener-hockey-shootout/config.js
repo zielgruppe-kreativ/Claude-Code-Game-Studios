@@ -123,13 +123,15 @@ window.CONFIG = {
   netSkirtTop: { value: 0.5, min: 0.2, max: 0.9, step: 0.05 }, // ab dieser Höhe beginnt das Seitennetz am Pfosten (0 = Latte, 1 = Eis)
 
   // --- Torrahmen ---
-  goalCorner: { value: 2.2, min: 0.5, max: 4, step: 0.1 },     // Rundung der oberen Ecken, Vielfaches der Pfostenstärke
+  goalCorner: { value: 4, min: 0.5, max: 4, step: 0.1 },     // Rundung der oberen Ecken, Vielfaches der Pfostenstärke
   postClips: { value: 12, min: 0, max: 24, step: 1 },          // Netzhalter innen an jedem Pfosten (0 = keine)
   baseTube: { value: 0.03, min: 0, max: 0.08, step: 0.005 },  // Dicke des gepolsterten Bodenrohrs, Anteil der Torhöhe (0 = dünne Stange wie früher)
   baseTubeLift: { value: 0.07, min: 0, max: 0.15, step: 0.01 }, // so viel höher liegt das Bodenrohr in der Mitte (es ist weiter hinten)
   baseTubeBend: { value: 0.1, min: 0.02, max: 0.3, step: 0.01 }, // Länge des Bogens, mit dem das Bodenrohr in den Pfostenfuß läuft, Anteil der Torbreite
   baseTubeOut: { value: 1.2, min: 0, max: 1.2, step: 0.05 },     // so weit läuft das Bodenrohr außen an den Pfosten vorbei, Anteil des Seitennetzes (netSkirt; 0 = endet am Pfosten)
-  goalSnow:{ value: 1, min: 0, max: 1, step: 1 },             // Schnee auf der Latte (1 = an, 0 = aus)
+  goalSnow:{ value: 0, min: 0, max: 1, step: 1 },             // Schnee auf der Latte (1 = an, 0 = aus)
+  frameThick: { value: 0.7, min: 0.3, max: 3, step: 0.05 },      // Dicke von Pfosten und Latte, Vielfaches der Dicke aus dem Hintergrund (background.goal.post)
+  goalieSize: { value: 1.2, min: 0.5, max: 1.3, step: 0.01 },  // Größe des Torwarts, Anteil der Torhöhe; was er hält, wächst mit (cover* gelten für 0.92)
   goalieForward: { value: 0.1, min: 0, max: 0.2, step: 0.01 }, // Torwart steht so weit vor der Torlinie, Anteil der Torhöhe (0 = auf der Linie)
 
   // --- Logos/Buchstaben im Netz (welche: CONTENT.netMarks unten) ---

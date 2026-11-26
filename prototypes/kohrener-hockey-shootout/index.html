@@ -250,6 +250,9 @@ function textOutlined(s, x, y, size, fill, stroke, align = 'center') {
 
 // ---- Layout: everything is placed from where the goal sits in the background picture ----
 const L = {};
+// live from CONFIG: frame thickness (frameThick) and goalie height (goalieSize) follow the sliders without a relayout
+Object.defineProperty(L, 'post', { get: () => L.postBase * tune.frameThick });
+Object.defineProperty(L, 'hG', { get: () => L.gh * tune.goalieSize });
 function layout() {
   const B = SC.geo, g = B.goal;
   const portrait = H > W;
@@ -258,7 +261,7 @@ function layout() {
   L.s = s; L.bw = B.imageW * s; L.bh = B.imageH * s;
   L.ox = (W - L.bw) / 2; L.oy = (H - L.bh) * B.anchorY;
   L.gl = L.ox + g.left * s; L.gr = L.ox + g.right * s; L.gt = L.oy + g.top * s; L.gb = L.oy + g.bottom * s;
-  L.gw = L.gr - L.gl; L.gh = L.gb - L.gt; L.post = g.post * s;
+  L.gw = L.gr - L.gl; L.gh = L.gb - L.gt; L.postBase = g.post * s; // L.post = this * frameThick
   L.iceY = L.oy + (B.iceTop ?? g.bottom) * s;             // where boards meet ice: pivot for a layer zoom
   L.unit = L.gw / 400;
   L.ph = Math.min(H - L.gb + L.gh * 0.12, H * (portrait ? 0.36 : 0.46)); // player height
@@ -272,7 +275,6 @@ function layout() {
     L.bladeX = L.px + (fp.puck.x - fp.mitteX) * k;
     L.laneY = L.feet - (fp.fussY - fp.puck.y) * k;
   }
-  L.hG = L.gh * 0.92;                                     // goalie height
 }
 // goal coordinates u (0 left post .. 1 right post), v (0 crossbar .. 1 ice) <-> screen
 const gx = u => L.gl + u * L.gw, gy = v => L.gt + v * L.gh;
@@ -482,7 +484,17 @@ const diveNow = () => Math.min(tune.goalieDiveSpeed + tune.goalieDivePerGoal * s
 // how wide the goalie covers at height v (0 crossbar .. 1 ice), in goal widths, from his centre
 /** Closest the goalie centre comes to a post (u), so pads, blocker and glove stay inside the frame. */
 const goalieMinU = () => tune.goalieEdge;
+/**
+ * Half-width the goalie covers at height v (0 crossbar .. 1 ice), in goal widths. The cover* values
+ * are for a goalie of 0.92 goal heights; a bigger or smaller one (goalieSize) covers proportionally
+ * more or less, measured up from the ice, so what he saves matches what is drawn.
+ */
 function cover(v) {
+  const k = tune.goalieSize / 0.92;
+  if (k <= 0) return 0;
+  return k * coverAt(1 - (1 - v) / k);
+}
+function coverAt(v) {
   if (v < 0.08) return 0;
   if (v < 0.26) return tune.coverHead;
   if (v < 0.58) return tune.coverBody;
