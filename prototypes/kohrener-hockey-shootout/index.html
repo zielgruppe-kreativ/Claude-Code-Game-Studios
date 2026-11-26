@@ -1317,7 +1317,8 @@ function drawGoalie(x, feet, h, lean, reach, caught) {
   ctx.strokeStyle = S; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(-7, -94); ctx.quadraticCurveTo(0, -97, 7, -94); ctx.stroke();
   ctx.restore();
 }
-function drawPuck(x, y, r, rot = 0, glow = false) { // a rubber cylinder: side band and top face
+// a rubber cylinder: side band and top face; outline = colour of a line around its silhouette (lives row)
+function drawPuck(x, y, r, rot = 0, glow = false, outline = null) {
   ctx.save(); ctx.translate(x, y);
   if (glow) { ctx.shadowColor = 'rgba(120,220,255,0.95)'; ctx.shadowBlur = r * 2.2; }
   const ry = r * (0.42 + 0.18 * Math.abs(Math.sin(rot)));
@@ -1327,6 +1328,11 @@ function drawPuck(x, y, r, rot = 0, glow = false) { // a rubber cylinder: side b
   ctx.fillStyle = '#0d0e11'; ctx.beginPath(); ctx.ellipse(0, 0, r, ry, 0, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = Math.max(0.8, r * 0.1);
   ctx.beginPath(); ctx.ellipse(0, 0, r * 0.62, ry * 0.62, 0, Math.PI * 1.1, Math.PI * 1.7); ctx.stroke();
+  if (outline) { // silhouette: top of the face, down the sides, round the bottom of the band
+    ctx.strokeStyle = outline; ctx.lineWidth = Math.max(1.5, r * 0.15); ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.ellipse(0, 0, r, ry, 0, Math.PI, Math.PI * 2);
+    ctx.lineTo(r, r * 0.28); ctx.ellipse(0, r * 0.28, r, ry, 0, 0, Math.PI); ctx.closePath(); ctx.stroke();
+  }
   ctx.restore();
 }
 /** Small help pictogram centred on (x, y), about s px tall: finger, mouse, crosshair, star, keys. */
@@ -1399,25 +1405,25 @@ function drawLifeIcon(x, y, on) {
   const pic = on ? 'life' : 'lifeLost', s = 28;
   if (ready(pic)) { ctx.drawImage(IMG[pic], x - s / 2, y - s / 2, s, s); return; }
   if (!on && ready('life')) { ctx.save(); ctx.globalAlpha = 0.3; ctx.drawImage(IMG.life, x - s / 2, y - s / 2, s, s); ctx.restore(); return; }
-  ctx.save(); ctx.globalAlpha = on ? 1 : 0.35; drawPuck(x, y, 13, 0.4); ctx.restore();
+  ctx.save(); ctx.globalAlpha = on ? 1 : 0.35; drawPuck(x, y, 13, 0.4, false, '#ffffff'); ctx.restore(); // white outline: reads on the dark panel
   if (!on) { ctx.strokeStyle = COL.red; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 11, y - 9); ctx.lineTo(x + 11, y + 9); ctx.stroke(); }
 }
-/** Light panel behind the (black) pucks so they stand out from any scenery. */
+/** Panel behind the pucks, the same dark glass as the buttons below it. */
 function drawLivesPanel(n) {
   rr(W - 14 - n * 34 - 6, 12, n * 34 + 6, 40, 12);
-  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill();
-  ctx.strokeStyle = COL.navy; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = HUD_BG; ctx.fill();
 }
-// Pause and sound buttons: at least tune.buttonSize CSS px on screen (finger size), below the pucks row
+const HUD_BG = 'rgba(8,20,55,0.55)'; // dark glass behind buttons and the pucks row
+// Pause and sound buttons: at least tune.buttonSize CSS px on screen (finger size), tune.hudGap below the pucks row
 const BTN = () => {
-  const r = Math.max(22, tune.buttonSize / 2 / VIEW_K), y = 54 + r;
+  const r = Math.max(22, tune.buttonSize / 2 / VIEW_K), y = 52 + tune.hudGap + r;
   return { pause: { x: W - 10 - r, y, r }, mute: { x: W - 18 - 3 * r, y, r } };
 };
 function drawButtons() {
   const b = BTN();
   for (const k of ['pause', 'mute']) {
     const { r } = b[k];
-    ctx.fillStyle = 'rgba(8,20,55,0.55)'; rr(b[k].x - r, b[k].y - r, r * 2, r * 2, r * 0.4); ctx.fill();
+    ctx.fillStyle = HUD_BG; rr(b[k].x - r, b[k].y - r, r * 2, r * 2, r * 0.4); ctx.fill();
     ctx.save(); ctx.translate(b[k].x, b[k].y); ctx.scale(r / 22, r / 22); // icons drawn for r = 22
     const x = 0, y = 0;
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
@@ -1497,11 +1503,16 @@ function drawPlay() {
     textOutlined(q.s, 0, 0, q.size, q.color, COL.navy); ctx.restore();
   }
   // HUD
+  // score and goals: two boxes alike; the goals box goes beside the score, or below it when the pucks row needs the room
+  const livesW = (tune.lives <= 10 ? tune.lives : 3) * 34 + 6, goalsW = 140;
+  const beside = 274 + goalsW + 12 <= W - 14 - livesW, gbx = beside ? 274 : 14, gby = beside ? 14 : 116;
   ctx.fillStyle = 'rgba(8,20,55,0.6)'; rr(14, 14, 250, 92, 12); ctx.fill();
   text(TX.score, 30, 36, 18, '#bfe9ff', 'left');
   text(String(st.score), 30, 72, 40, '#ffffff', 'left');
-  text(`${TX.goals}: ${st.goals}`, 248, 36, 18, '#bfe9ff', 'right');
   if (st.streak > 1) text(fmt(TX.streak, { n: st.streak }), 248, 72, 20, '#ffd34d', 'right');
+  ctx.fillStyle = 'rgba(8,20,55,0.6)'; rr(gbx, gby, goalsW, 92, 12); ctx.fill();
+  text(TX.goals, gbx + 16, gby + 22, 18, '#bfe9ff', 'left');
+  text(String(st.goals), gbx + 16, gby + 58, 40, '#ffffff', 'left');
   if (tune.lives <= 10) {
     drawLivesPanel(tune.lives);
     for (let i = 0; i < tune.lives; i++) drawLifeIcon(W - 34 - i * 34, 32, i < st.lives);
@@ -1512,7 +1523,7 @@ function drawPlay() {
     const msg = touchUI() ? TX.hintTouch : TX.hint, fs = H > W ? 20 : 24;
     ctx.font = `bold ${fs}px ${FONT}`;
     const w = Math.min(W - 24, ctx.measureText(msg).width + 76);
-    if (W / 2 - w / 2 < 350 || W / 2 + w / 2 > W - 220) y = Math.max(y, 172); // would cover score or buttons: below them
+    if (W / 2 - w / 2 < 440 || W / 2 + w / 2 > W - 220) y = Math.max(y, 172); // would cover score or buttons: below them
     ctx.fillStyle = 'rgba(8,20,55,0.62)'; rr(W / 2 - w / 2, y - 24, w, 48, 14); ctx.fill();
     drawIcon(touchUI() ? 'finger' : 'mouse', W / 2 - w / 2 + 28, y, 30);
     text(msg, W / 2 + 20, y, fs, '#ffffff');

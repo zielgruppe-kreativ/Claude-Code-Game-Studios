@@ -13,6 +13,7 @@ window.CONFIG = {
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
   musicVolume: { value: 0.4, min: 0, max: 1, step: 0.05 },    // Musik im Verhältnis zu volume; 0 = keine Musik
   buttonSize: { value: 40, min: 32, max: 64, step: 2 },       // px auf dem Bildschirm: Pause- und Ton-Knopf mindestens so groß (Fingergröße)
+  hudGap: { value: 14, min: 0, max: 40, step: 1 },             // Abstand zwischen Leben-Anzeige (Pucks) und den Knöpfen darunter
 
   // --- Vibration (Handy/Tablet mit Touch; iPhones unterstützen sie nicht) ---
   vibration: { value: 1, min: 0, max: 1, step: 1 },           // 1 = an, 0 = aus
