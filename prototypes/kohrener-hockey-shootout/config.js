@@ -130,6 +130,12 @@ window.CONFIG = {
   baseTubeBend: { value: 0.1, min: 0.02, max: 0.3, step: 0.01 }, // Länge des Bogens, mit dem das Bodenrohr in den Pfostenfuß läuft, Anteil der Torbreite
   baseTubeOut: { value: 1.2, min: 0, max: 1.2, step: 0.05 },     // so weit läuft das Bodenrohr außen an den Pfosten vorbei, Anteil des Seitennetzes (netSkirt; 0 = endet am Pfosten)
   goalSnow:{ value: 0, min: 0, max: 1, step: 1 },             // Schnee auf der Latte (1 = an, 0 = aus)
+  // --- Größen auf breiten Bildschirmen ---
+  playerSize: { value: 1.36, min: 0.8, max: 2, step: 0.02 },    // Größe des Spielers, Vielfaches der Torhöhe (wächst so mit Tor und Torwart mit)
+  playerMax: { value: 0.6, min: 0.3, max: 0.9, step: 0.01 },    // Spieler höchstens so hoch, Anteil der Bildschirmhöhe (quer)
+  playerMaxHoch: { value: 0.36, min: 0.2, max: 0.6, step: 0.01 }, // dasselbe hochkant
+  wideZoom: { value: 0.5, min: 0, max: 1, step: 0.05 },         // Fenster breiter als das Kulissenbild: so stark wächst das Bild mit (1 = füllt die Breite, Tor wird groß; 0 = Tor bleibt gleich, Ränder werden aufgefüllt, siehe CONTENT.background.wideFill)
+  wideSceneFrom: { value: 1.9, min: 1.6, max: 2.4, step: 0.05 }, // ab diesem Seitenverhältnis (Breite/Höhe) nimmt das Spiel die Kulisse 'breit' (CONTENT.scenes), falls deren Bild da ist
   frameThick: { value: 0.7, min: 0.3, max: 3, step: 0.05 },      // Dicke von Pfosten und Latte, Vielfaches der Dicke aus dem Hintergrund (background.goal.post)
   goalieSize: { value: 1.2, min: 0.5, max: 1.3, step: 0.01 },  // Größe des Torwarts, Anteil der Torhöhe; was er hält, wächst mit (cover* gelten für 0.92)
   goalieForward: { value: 0.1, min: 0, max: 0.2, step: 0.01 }, // Torwart steht so weit vor der Torlinie, Anteil der Torhöhe (0 = auf der Linie)
@@ -214,6 +220,7 @@ window.CONTENT = {
     zoomLandscape: 1.0, zoomPortrait: 1.0,
     anchorY: 0, // 0 = Bild oben bündig, 1 = unten bündig
     drawGoal: true, // Tor mit Netz über das Bild zeichnen
+    wideFill: 'spiegeln', // Ränder, wenn das Bild schmaler als das Fenster ist (wideZoom < 1): 'spiegeln' oder 'strecken'
   },
   // Eigene Kulisse je Gerät. Das Spiel wählt: Gerät (mobile = kurze Bildschirmseite unter 600 px,
   // tablet = größer mit Touch, desktop = sonst) + Ausrichtung (hoch/quer). Zum Testen: ?geraet=mobile|tablet|desktop
@@ -237,6 +244,11 @@ window.CONTENT = {
     'tablet-quer': {
       images: { background: '', boards: '', goal: '' },
       background: { imageW: 2048, imageH: 1536, goal: { left: 643, right: 1399, top: 279, bottom: 828, post: 30 }, iceTop: 789 },
+    },
+    // sehr breite Fenster, jedes Gerät quer, ab CONFIG.wideSceneFrom (Vorlage: vorlage-breit.png)
+    'breit': {
+      images: { background: '', boards: '', goal: '' },
+      background: { imageW: 2560, imageH: 1084, goal: { left: 952, right: 1603, top: 240, bottom: 713, post: 26 }, iceTop: 679 },
     },
   },
   colors: {

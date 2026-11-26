@@ -46,5 +46,17 @@
       "post": 30
     },
     "iceTop": 789
+  },
+  "breit": {
+    "imageW": 2560,
+    "imageH": 1084,
+    "goal": {
+      "left": 952,
+      "right": 1603,
+      "top": 240,
+      "bottom": 713,
+      "post": 26
+    },
+    "iceTop": 679
   }
 }

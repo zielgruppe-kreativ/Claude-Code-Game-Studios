@@ -13,6 +13,7 @@ passend zugeschnitten statt beschnitten.
 | `mobile-quer` | Handy quer | 2337 × 1080 | `vorlage-mobile-quer.png` |
 | `tablet-hoch` | Tablet hochkant (größer, mit Touch) | 1536 × 2048 | `vorlage-tablet-hoch.png` |
 | `tablet-quer` | Tablet quer | 2048 × 1536 | `vorlage-tablet-quer.png` |
+| `breit` | jedes Gerät quer, sehr breites Fenster (Breite/Höhe ab `wideSceneFrom`, 1.9; bis 21:9) | 2560 × 1084 | `vorlage-breit.png` |
 
 Fehlt das Bild einer Variante, nimmt das Spiel die Rechner-Kulisse. Man kann also mit einer
 Variante anfangen, am besten mit `mobile-hoch`.
@@ -21,6 +22,11 @@ Am Rechner heißen die Dateien wie heute (`hintergrund.jpg`, `bande.png`, `tor.p
 stehen in `config.js` unter `CONTENT.images`, die Maße unter `CONTENT.background`. Beim Rechner sind
 die schraffierten Ränder die Teile, die bei sehr breiten Fenstern (21:9) unten bzw. bei 16:10 seitlich
 wegfallen.
+
+Ohne eigenes Breitbild wächst die Rechner-Kulisse bei breiten Fenstern nur gebremst mit
+(`wideZoom` in `config.js`, 0.5 = halb so stark), damit das Tor nicht übergroß wird; die freien
+Streifen links und rechts füllt das Spiel mit dem gespiegelten Bildrand (`CONTENT.background.wideFill`:
+`'spiegeln'` oder `'strecken'`). Ein eigenes Bild für `breit` sieht dort am saubersten aus.
 
 Zum Ansehen am Rechner: `index.html?geraet=mobile` oder `?geraet=tablet`, dazu das Browserfenster
 hoch bzw. breit ziehen.
@@ -143,6 +149,7 @@ Bande besser nachträglich als Originaldatei einsetzen (`assets/logo.png`) als v
 
 ```
 python -I design/grafik-vorlagen/kulisse/erzeuge_vorlagen.py
+python -I design/grafik-vorlagen/kulisse/erzeuge_vorlagen.py breit   (nur eine Variante)
 ```
 
 Das schreibt auch `werte.json` mit den passenden Zahlen für `config.js` (`CONTENT.scenes`, nur

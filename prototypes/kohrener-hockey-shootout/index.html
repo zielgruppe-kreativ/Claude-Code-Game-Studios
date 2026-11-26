@@ -158,10 +158,15 @@ function device() {
 }
 // The scenery in use: its layer pictures and where the goal sits in them.
 let SC = { key: 'standard', img: IMG, geo: C.background };
+// A very wide landscape window (W/H from CONFIG.wideSceneFrom) first tries the scene 'breit'.
 function pickScene() {
-  const key = `${device()}-${H > W ? 'hoch' : 'quer'}`, imgs = SCENE_IMG[key];
-  if (imgs && loaded(imgs.background)) SC = { key, img: imgs, geo: { ...C.background, ...(C.scenes[key].background || {}) } };
-  else SC = { key: 'standard', img: IMG, geo: C.background };
+  const keys = [`${device()}-${H > W ? 'hoch' : 'quer'}`];
+  if (W > H && W / H >= tune.wideSceneFrom) keys.unshift('breit');
+  for (const key of keys) {
+    const imgs = SCENE_IMG[key];
+    if (imgs && loaded(imgs.background)) { SC = { key, img: imgs, geo: { ...C.background, ...(C.scenes[key].background || {}) } }; return; }
+  }
+  SC = { key: 'standard', img: IMG, geo: C.background };
 }
 
 // ---- Figures (swappable): assets/figuren/<spieler|torwart>/<name>/figur.js ------------------
@@ -257,14 +262,21 @@ function layout() {
   const B = SC.geo, g = B.goal;
   const portrait = H > W;
   const refH = portrait ? Math.min(H, W * 16 / 9) : H; // taller phones: same goal size, more ice below
-  const s = Math.max(W / B.imageW, refH / B.imageH) * (portrait ? B.zoomPortrait : B.zoomLandscape);
+  // A window wider than the picture: filling the width would blow the goal up and cut sky and ice.
+  // CONFIG.wideZoom says how much of that growth happens (1 = fill the width, 0 = keep the height fit);
+  // the strips left free at the sides are filled by drawLayer (CONTENT.background.wideFill).
+  const sW = W / B.imageW, sH = refH / B.imageH;
+  const fitS = !portrait && sW > sH ? sH + (sW - sH) * clamp(tune.wideZoom, 0, 1) : Math.max(sW, sH);
+  const s = fitS * (portrait ? B.zoomPortrait : B.zoomLandscape);
   L.s = s; L.bw = B.imageW * s; L.bh = B.imageH * s;
   L.ox = (W - L.bw) / 2; L.oy = (H - L.bh) * B.anchorY;
   L.gl = L.ox + g.left * s; L.gr = L.ox + g.right * s; L.gt = L.oy + g.top * s; L.gb = L.oy + g.bottom * s;
   L.gw = L.gr - L.gl; L.gh = L.gb - L.gt; L.postBase = g.post * s; // L.post = this * frameThick
   L.iceY = L.oy + (B.iceTop ?? g.bottom) * s;             // where boards meet ice: pivot for a layer zoom
   L.unit = L.gw / 400;
-  L.ph = Math.min(H - L.gb + L.gh * 0.12, H * (portrait ? 0.36 : 0.46)); // player height
+  // player height: in proportion to the goal (CONFIG.playerSize), so the shooter and goalie stay in scale
+  // on every screen; at most playerMax (landscape) or playerMaxHoch (portrait) of the screen height
+  L.ph = Math.min(L.gh * tune.playerSize, H * (portrait ? tune.playerMaxHoch : tune.playerMax));
   L.feet = H - H * 0.02;
   L.px = Math.max(W / 2 - L.gw * 0.55, L.ph * 0.34 + 8); // player x (feet centre); keeps the back at the edge in view
   L.bladeX = L.px + L.ph * 0.48;                          // stick blade on the ice
@@ -767,6 +779,7 @@ function drawLayer(name) {
   ctx.save(); ctx.globalAlpha = a.alpha;
   ctx.translate(cx + a.dx, cy + a.dy); ctx.scale(z, z); ctx.translate(-cx, -cy);
   ctx.drawImage(im, L.ox, L.oy, L.bw, L.bh);
+  if (L.ox > 0.5) fillSides(im);
   const gap = H - (L.oy + L.bh);
   if (gap > 0) { // picture ends above the screen bottom: stretch its last rows of ice down
     const n = Math.min(150, im.height), y0 = L.oy + L.bh - n * L.s;
@@ -775,6 +788,25 @@ function drawLayer(name) {
   drawLayerExtras(name, a);
   ctx.restore();
   return true;
+}
+/**
+ * The picture is narrower than the window (CONFIG.wideZoom below 1): fill the strips at the sides.
+ * CONTENT.background.wideFill 'spiegeln' mirrors the picture at its edges, 'strecken' stretches
+ * its outermost columns.
+ */
+function fillSides(im) {
+  const w = L.ox, x1 = L.ox + L.bw;
+  if (SC.geo.wideFill === 'strecken') {
+    const n = Math.min(im.width, 12);
+    ctx.drawImage(im, 0, 0, n, im.height, 0, L.oy, w + 0.5, L.bh);
+    ctx.drawImage(im, im.width - n, 0, n, im.height, x1 - 0.5, L.oy, W - x1 + 1, L.bh);
+    return;
+  }
+  const sw = Math.min(im.width, w / L.s);
+  ctx.save(); ctx.translate(L.ox + 0.5, 0); ctx.scale(-1, 1);
+  ctx.drawImage(im, 0, 0, sw, im.height, 0, L.oy, sw * L.s, L.bh); ctx.restore();
+  ctx.save(); ctx.translate(x1 - 0.5, 0); ctx.scale(-1, 1);
+  ctx.drawImage(im, im.width - sw, 0, sw, im.height, -sw * L.s, L.oy, sw * L.s, L.bh); ctx.restore();
 }
 function drawBackground(dim = 0) {
   if (!drawLayer('background')) {

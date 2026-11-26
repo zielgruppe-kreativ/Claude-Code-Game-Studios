@@ -1,7 +1,8 @@
 """Erzeugt die Vorlagen für die Kulisse am Rechner und für eigene Kulissen je Gerät (Handy/Tablet, hoch/quer).
 
 Aufruf aus dem Projektordner:
-    python -I design/grafik-vorlagen/kulisse/erzeuge_vorlagen.py
+    python -I design/grafik-vorlagen/kulisse/erzeuge_vorlagen.py            (alle Varianten)
+    python -I design/grafik-vorlagen/kulisse/erzeuge_vorlagen.py breit      (nur diese; werte.json wird ergänzt)
 
 Liest die heutige Kulisse (hintergrund.jpg, bande.png, tor.png) und rechnet sie so zu, wie das Spiel
 sie auf dem jeweiligen Gerät zeigt. Schreibt nach design/grafik-vorlagen/kulisse/:
@@ -17,7 +18,7 @@ sie auf dem jeweiligen Gerät zeigt. Schreibt nach design/grafik-vorlagen/kuliss
   werte.json                      Bildgröße und Torposition je Handy-/Tablet-Variante (gehört nach config.js, CONTENT.scenes)
 Die Rechnung entspricht fit() und layout() in index.html.
 """
-import json, os
+import json, os, re, sys
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -39,7 +40,20 @@ VARIANTEN = {
     'mobile-quer': dict(screen=(844, 390), img_w=2337, spanne=(1280, 1700), name='Handy quer'),
     'tablet-hoch': dict(screen=(768, 1024), img_w=1536, spanne=(900, 1152), name='Tablet hochkant'),
     'tablet-quer': dict(screen=(1024, 768), img_w=2048, spanne=(900, 1152), name='Tablet quer'),
+    # sehr breite Fenster (ab CONFIG.wideSceneFrom 1.9 bis 21:9), jedes Gerät quer
+    'breit': dict(screen=(2560, 1080), img_w=2560, spanne=(1368, 1700), name='Breitbild'),
 }
+
+def config_wert(name, standard):
+    """Ein Wert aus CONFIG in config.js (value), damit die Rechnung dem Spiel folgt."""
+    try:
+        txt = open(os.path.join(GAME, 'config.js'), encoding='utf-8').read()
+        m = re.search(name + r':\s*\{\s*value:\s*([0-9.]+)', txt)
+        return float(m.group(1)) if m else standard
+    except OSError:
+        return standard
+WIDE_ZOOM = config_wert('wideZoom', 1.0)
+PLAYER_SIZE, PLAYER_MAX, PLAYER_MAX_HOCH = config_wert('playerSize', 1.36), config_wert('playerMax', 0.6), config_wert('playerMaxHoch', 0.36)
 
 def font(size, bold=False):
     for f in (['arialbd.ttf', 'Arial Bold.ttf'] if bold else ['arial.ttf', 'Arial.ttf']):
@@ -56,7 +70,8 @@ def logisch(cw, ch):
 def szene(W, H, iw, ih):
     """Skalierung und Lage eines Kulissenbilds iw x ih im Spiel (W x H), wie layout()."""
     ref_h = min(H, W * 16 / 9) if H > W else H
-    s = max(W / iw, ref_h / ih)
+    sw, sh = W / iw, ref_h / ih
+    s = sh + (sw - sh) * WIDE_ZOOM if H <= W and sw > sh else max(sw, sh)   # wideZoom wie layout()
     return s, (W - iw * s) / 2, 0.0
 
 def ebene(W, H, f, datei, fuellen=None):
@@ -64,7 +79,12 @@ def ebene(W, H, f, datei, fuellen=None):
     s, ox, oy = szene(W, H, IMW, IMH)
     out = Image.new('RGBA', (round(W * f), round(H * f)), fuellen or (0, 0, 0, 0))
     im = Image.open(os.path.join(GAME, 'assets', datei)).convert('RGBA')
-    out.alpha_composite(im.resize((round(IMW * s * f), round(IMH * s * f)), Image.LANCZOS), (round(ox * f), round(oy * f)))
+    gross = im.resize((round(IMW * s * f), round(IMH * s * f)), Image.LANCZOS)
+    out.alpha_composite(gross, (round(ox * f), round(oy * f)))
+    if ox > 0.5:                                       # Ränder gespiegelt auffüllen wie fillSides()
+        r = min(gross.width, round(ox * f) + 1)
+        out.alpha_composite(gross.crop((0, 0, r, gross.height)).transpose(Image.FLIP_LEFT_RIGHT), (round(ox * f) - r, round(oy * f)))
+        out.alpha_composite(gross.crop((gross.width - r, 0, gross.width, gross.height)).transpose(Image.FLIP_LEFT_RIGHT), (round(ox * f) + gross.width, round(oy * f)))
     if H > oy + IMH * s:                               # Eis nach unten verlängern wie drawLayer()
         n = 150; y0 = oy + IMH * s - n * s
         st = im.crop((0, IMH - n, IMW, IMH)).resize((round(IMW * s * f), round((H - y0) * f) + 1), Image.LANCZOS)
@@ -133,8 +153,13 @@ def ebenen_vorlagen(key, v, W, H, f, iw, ih, g, bande, ice, u, F, FB, FS, lw):
 
 def main():
     os.makedirs(os.path.join(HERE, 'referenz', 'ebenen'), exist_ok=True)
-    werte = {}
+    nur = sys.argv[1:]
+    for k in nur:
+        if k not in VARIANTEN: sys.exit(f'unbekannte Variante: {k} (bekannt: {", ".join(VARIANTEN)})')
+    pfad = os.path.join(HERE, 'werte.json')
+    werte = json.load(open(pfad, encoding='utf-8')) if nur and os.path.exists(pfad) else {}
     for key, v in VARIANTEN.items():
+        if nur and key not in nur: continue
         W, H = logisch(*v['screen'])
         f = v['img_w'] / W
         ref = heute(W, H, f)
@@ -192,7 +217,7 @@ def main():
 
         # Spieler (wie layout()) und Anzeigen (wie drawHud)
         gw = (g['right'] - g['left']) / f; gh = (g['bottom'] - g['top']) / f; gb = g['bottom'] / f
-        ph = min(H - gb + gh * 0.12, H * (0.36 if hoch else 0.46)); feet = H * 0.98
+        ph = min(gh * PLAYER_SIZE, H * (PLAYER_MAX_HOCH if hoch else PLAYER_MAX)); feet = H * 0.98
         px = max(W / 2 - gw * 0.55, ph * 0.34 + 8)
         sp = tuple(round(c * f) for c in (px - ph * 0.31, feet - ph, px + ph * 0.76, feet))
         d.rounded_rectangle(sp, radius=round(20 * u), outline=(255, 211, 77, 255), width=lw)
@@ -207,7 +232,7 @@ def main():
         ebenen_vorlagen(key, v, W, H, f, iw, ih, g, bande, ice, u, F, FB, FS, lw)
         print(f'{key}: {iw}x{ih}  goal {g}  iceTop {ice}')
 
-    with open(os.path.join(HERE, 'werte.json'), 'w', encoding='utf-8') as fh:
+    with open(pfad, 'w', encoding='utf-8') as fh:
         json.dump(werte, fh, indent=2)
 
 if __name__ == '__main__':
